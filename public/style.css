@@ -292,6 +292,8 @@ dialog::backdrop{background:#0D1D3800;transition:background-color .24s ease,over
 dialog[open]::backdrop{background:#0D1D38B3}
 @starting-style{dialog[open]::backdrop{background:#0D1D3800}}
 dialog h2{margin-top:0}
+.pv{display:block;max-width:100%;max-height:50vh;margin:0 auto 14px;object-fit:contain;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--mist)}
+dialog .idl{margin-bottom:16px;box-shadow:none}
 dialog .row{margin-bottom:0}
 #n{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:440px;background:var(--navy);color:#fff;border-radius:var(--r);border-left:4px solid var(--gold);box-shadow:var(--sh-2);z-index:70;overflow:hidden;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .22s ease,transform .3s var(--ease)}
 #n:not(:empty){padding:13px 16px}

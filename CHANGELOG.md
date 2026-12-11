@@ -11,6 +11,8 @@ Backend (`public/_worker.js`), migrasi, `wrangler.toml`, autentikasi, otorisasi,
 - Transisi halaman dan stagger kartu/baris/daftar hanya saat berpindah halaman (kelas `.enter`), tidak saat mengetik di kolom cari.
 - Hover/press tombol dan kartu (hover hanya pada perangkat yang mendukung hover), dropdown nav dan sidebar HP, ikon menu berubah menjadi X, dialog buka-tutup, toast dengan penghitung waktu, penanda memuat di tepi header, kerangka pemuatan, spinner pada tombol yang sedang memproses.
 
+**Pratinjau dokumen**: tombol "Pratinjau" di daftar publik dan arsip admin membuka dialog data dokumen (gambar JPG/PNG tampil langsung; PDF lewat tombol "Buka surat (PDF)" di tab baru). Tombol "Lihat" kini juga muncul untuk JPG/PNG. Tanpa perubahan backend/CSP.
+
 **Berkas**: `public/style.css` (ditulis ulang), `public/app.js` (pengait presentasi: toast, kelas `.enter`/`busy`, kerangka, pembungkus `.auth`; logika bisnis tidak berubah), `public/index.html` tidak berubah, `scripts/preview.mjs` dan `PREVIEW.md` (baru), `test-ui.mjs` (tes baru ditambahkan, tes lama utuh), `package.json` (skrip `preview`, `check`), `README.md`, `TEST-RESULTS.txt`.
 
 ## V5 (dari V4.2)
