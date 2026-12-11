@@ -18,6 +18,7 @@ export function fakeGoogle(){
   if(!S.valid.has(auth))return err(401,'authError');
   if(u.pathname.includes('/permissions'))return j({},200);
   if(method==='GET'&&u.pathname==='/drive/v3/files'){
+   await S.hooks.list?.();
    const q=u.searchParams.get('q'),nm=q.match(/name='((?:\\.|[^'])*)'/)[1].replace(/\\(.)/g,'$1'),par=q.match(/'([^']+)' in parents/)?.[1];
    return j({files:S.live(f=>f.folder&&!f.trashed&&f.name===nm&&(!par||f.parents?.includes(par))).map(f=>({id:f.id}))})}
   if(method==='POST'&&u.pathname==='/drive/v3/files'){const b=JSON.parse(o.body),f={id:id('F'),name:b.name,parents:b.parents,folder:b.mimeType==='application/vnd.google-apps.folder',trashed:false};S.files.set(f.id,f);return j({id:f.id})}
@@ -30,6 +31,7 @@ export function fakeGoogle(){
   const m=u.pathname.match(/^\/drive\/v3\/files\/([^/]+)$/);
   if(m){const f=S.files.get(m[1]);if(!f)return err(404,'notFound');
    if(method==='GET'&&u.searchParams.get('alt')==='media')return new Response(f.bytes,{headers:{'Content-Type':'application/octet-stream'}});
+   if(method==='GET')return j({id:f.id,trashed:f.trashed,size:f.bytes?String(f.bytes.length):undefined});
    if(method==='PATCH'){f.trashed=JSON.parse(o.body).trashed===true;return j({id:f.id})}}
   return err(400,'badRequest')};
  return S}

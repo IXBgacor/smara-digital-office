@@ -161,24 +161,34 @@ async function gd(env,url,o={},{idem=true,nf}={}){
   return driveErr(r,nf)}}
 const okId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{6,128}$/.test(s)?s:sfail(502,'Data penyimpanan tidak valid','id tidak valid');
 const qesc=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+// Struktur Drive: <DRIVE_ROOT_NAME> / <RUANG> / [kategori]. Surat Masuk dan Surat Keluar hanya punya satu kategori sehingga berkas langsung di folder ruang.
+// ID folder disimpan di D1 (drive_folders); folder dicari berdasarkan nama sebelum dibuat sehingga tidak ada folder ganda.
+const ROOT_DEFAULT='SMARA DIGITAL OFFICE',SPACE_DIR={masuk:'SURAT MASUK',keluar:'SURAT KELUAR',penting:'DOKUMEN PENTING',belajar:'ADMINISTRASI PEMBELAJARAN',pegawai:'ADMINISTRASI KEPEGAWAIAN'},FLAT_SPACES=['masuk','keluar'];
 async function driveFolder(env,key,name,parent){
  const read=()=>env.DB.prepare('SELECT folder_id FROM drive_folders WHERE key=?').bind(key).first();
  let row=await read();if(row)return okId(row.folder_id);
  const qy=`name='${qesc(name)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parent?` and '${okId(parent)}' in parents`:'');
- let id=(await(await gd(env,`${G.api}/files?q=${encodeURIComponent(qy)}&fields=files(id)&pageSize=1`)).json()).files?.[0]?.id;
- if(!id)id=(await(await gd(env,`${G.api}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})},{idem:false})).json()).id;
+ let id=(await(await gd(env,`${G.api}/files?q=${encodeURIComponent(qy)}&fields=files(id)&pageSize=1`)).json()).files?.[0]?.id,made=false;
+ if(!id){id=(await(await gd(env,`${G.api}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})},{idem:false})).json()).id;made=true}
  okId(id);await env.DB.prepare('INSERT OR IGNORE INTO drive_folders(key,folder_id)VALUES(?,?)').bind(key,id).run();
- return okId((await read()).folder_id)}
+ const won=okId((await read()).folder_id);
+ if(made&&won!==id)await driveTrash(env,id).catch(()=>0);   // permintaan lain menang balapan membuat folder yang sama: buang duplikat kosong milik kita
+ return won}
+async function driveDir(env,cat){
+ const root=await driveFolder(env,'root',env.DRIVE_ROOT_NAME||ROOT_DEFAULT),sd=SPACE_DIR[cat.space];
+ if(!sd)return driveFolder(env,'cat:'+cat.id,cat.name,root);
+ const sp=await driveFolder(env,'space:'+cat.space,sd,root);
+ return FLAT_SPACES.includes(cat.space)?sp:driveFolder(env,'cat:'+cat.id,cat.name,sp)}
 async function drivePut(env,cat,buf,mime,ext){
  const once=async()=>{
-  const root=await driveFolder(env,'root',env.DRIVE_ROOT_NAME||'SMARA Arsip'),fid=await driveFolder(env,'cat:'+cat.id,cat.name,root),b='smara'+hex(crypto.getRandomValues(new Uint8Array(12)));
+  const fid=await driveDir(env,cat),b='smara'+hex(crypto.getRandomValues(new Uint8Array(12)));
   const head=enc.encode(`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:crypto.randomUUID()+'.'+ext,parents:[fid],appProperties:{app:'smara'}})}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`),tail=enc.encode(`\r\n--${b}--`),data=new Uint8Array(buf),body=new Uint8Array(head.length+data.length+tail.length);
   body.set(head);body.set(data,head.length);body.set(tail,head.length+data.length);
   const j=await(await gd(env,`${G.up}/files?uploadType=multipart&fields=id,size`,{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${b}`},body},{idem:false})).json();
   if(typeof j.id!=='string'||+j.size!==data.length){if(typeof j.id==='string')await driveTrash(env,j.id).catch(()=>0);sfail(502,'Berkas gagal tersimpan dengan utuh. Coba lagi.','ukuran/ID tidak cocok')}
   return okId(j.id)};
  try{return await once()}
- catch(e){if(!e.nf)throw e;await env.DB.prepare("DELETE FROM drive_folders WHERE key IN('root',?)").bind('cat:'+cat.id).run();   // folder dihapus/dipindah di Drive: buat ulang sekali
+ catch(e){if(!e.nf)throw e;await env.DB.prepare("DELETE FROM drive_folders WHERE key IN('root',?,?)").bind('space:'+cat.space,'cat:'+cat.id).run();   // folder dihapus/dipindah di Drive: cari/buat ulang sekali
   try{return await once()}catch(e2){if(e2.nf)sfail(502,'Folder penyimpanan tidak tersedia. Hubungi admin sekolah.','folder tidak ditemukan');throw e2}}}
 const driveTrash=(env,id)=>gd(env,`${G.api}/files/${encodeURIComponent(okId(id))}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});
 const onDrive=d=>d.storage==='drive'&&!!d.drive_file_id;
@@ -281,10 +291,10 @@ async function api(req,env,url){
   return json(await all(`SELECT d.id,d.category cat,d.class,d.subject_id,d.employee_id,d.title,d.number,d.party,d.date,d.received,d.note,d.file_name,d.mime,d.public,d.created,c.name category,s.name subject,x.name uploader,r.status FROM documents d JOIN document_categories c ON c.id=d.category JOIN users x ON x.id=d.uploader_id LEFT JOIN subjects s ON s.id=d.subject_id LEFT JOIN employees e ON e.id=d.employee_id LEFT JOIN upload_submissions r ON r.document_id=d.id WHERE ${w.join(' AND ')} ORDER BY d.id DESC LIMIT 200`,...a));}
   if(p[0]==='docs'&&p[2]==='file'&&m==='POST'){   // penggantian berkas (admin)
   admin();const max=(+env.MAX_MB||10)*1048576;
-  const d=id&&await q('SELECT d.*,c.name cat_name FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=? AND d.deleted=0',id).first();if(!d)fail(404,'Tidak ditemukan');
+  const d=id&&await q('SELECT d.*,c.name cat_name,c.space cat_space FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=? AND d.deleted=0',id).first();if(!d)fail(404,'Tidak ditemukan');
   needDrive(env);
   const f=await readForm(req,max),file=f.get('file');if(!file||typeof file==='string'||!file.size)fail(400,'Berkas wajib diisi');
-  const x=await prepFile(file,env,max),s=await saveNew(env,{id:d.category,name:d.cat_name},x);let r;
+  const x=await prepFile(file,env,max),s=await saveNew(env,{id:d.category,name:d.cat_name,space:d.cat_space},x);let r;
   try{r=await q("UPDATE documents SET file_key=?,file_name=?,mime=?,size=?,storage='drive',drive_file_id=?,sha256=? WHERE id=? AND file_key=? AND deleted=0",s.key,x.name,x.mime,x.size,s.drive,s.sha,id,d.file_key).run()}
   catch(e){await dropNew(env,s);throw schemaErr(e,{})||e}
   if(r.meta.changes!==1){await dropNew(env,s);fail(409,'Dokumen berubah saat diproses. Muat ulang lalu coba lagi.')}
@@ -320,16 +330,26 @@ async function api(req,env,url){
    if(b.accept)await q("UPDATE upload_submissions SET status='diterima' WHERE document_id=?",id).run();}
   else fail(405,'Metode tidak diizinkan');
   await log(m==='DELETE'?'hapus':'ubah',id);return json({ok:1});}
- if(p[0]==='storage'&&p[1]==='status'){   // laporan konfigurasi Drive + dokumen lama yang belum ada di Drive (admin)
-  getOnly();const miss=missing(env);let connection=null;
-  if(url.searchParams.has('check')&&!miss.length)try{await accessToken(env,true);connection='ok'}catch{connection='gagal'}
+ if(p[0]==='storage'&&p[1]==='status'){   // laporan konfigurasi Drive + konsistensi D1<->Drive (admin). Tidak pernah memuat rahasia, token, atau ID Drive.
+  getOnly();const miss=missing(env),cfg=!miss.length,check=url.searchParams.has('check')&&cfg,verify=url.searchParams.has('verify')&&cfg;let connection=null;
+  if(check)try{await accessToken(env,true);connection='ok'}catch{connection='gagal'}
   let migrated=true,legacy,drive=0;
   const cols="d.id,d.title,c.name category,d.file_name,d.size,d.public,d.created";
   try{drive=(await q("SELECT count(*) n FROM documents WHERE deleted=0 AND storage='drive'").first()).n;
    legacy=await all(`SELECT ${cols},d.file_key \"key\" FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.deleted=0 AND (d.storage IS NULL OR d.storage<>'drive') ORDER BY d.id LIMIT 500`)}
   catch(e){if(!schemaErr(e,{}))throw e;migrated=false;legacy=await all(`SELECT ${cols},d.file_key \"key\" FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.deleted=0 ORDER BY d.id LIMIT 500`)}
-  return json({drive:{configured:!miss.length,missing:miss,connection},database:{migrasi_0002:migrated},dokumen_drive:drive,dokumen_lama:{jumlah:legacy.length,keterangan:'Berkas lama (dulu di R2) TIDAK dapat dibaca aplikasi sampai dipulihkan dengan fitur ganti berkas. Metadata tidak dihapus.',daftar:legacy}});}
- if(p[0]==='stats'){getOnly();return json(await q("SELECT (SELECT count(*) FROM documents WHERE deleted=0) total,(SELECT count(*) FROM upload_submissions r JOIN documents d ON d.id=r.document_id WHERE d.deleted=0 AND r.status='menunggu') menunggu").first());}
+  let rootTercatat=false,rootAda=null;
+  if(migrated){const r=await q("SELECT folder_id FROM drive_folders WHERE key='root'").first();rootTercatat=!!r;
+   if(r&&connection==='ok')try{rootAda=!(await(await gd(env,`${G.api}/files/${encodeURIComponent(okId(r.folder_id))}?fields=id,trashed`,{},{nf:'Folder hilang'})).json()).trashed}catch(e){rootAda=e?.nf?false:null}}
+  let verifikasi=null;   // opsional (?verify=1): cocokkan sampai 20 dokumen Drive terbaru dengan berkasnya di Drive
+  if(verify&&migrated&&connection==='ok'){const docs=await all("SELECT id,title,drive_file_id,size FROM documents WHERE deleted=0 AND storage='drive' ORDER BY id DESC LIMIT 20"),bermasalah=[];let gagal=0;
+   for(const d of docs)try{const j=await(await gd(env,`${G.api}/files/${encodeURIComponent(okId(d.drive_file_id))}?fields=id,trashed,size`,{},{nf:'Berkas hilang'})).json();
+    if(j.trashed)bermasalah.push({id:d.id,title:d.title,alasan:'ada di Sampah Drive'});else if(+j.size!==d.size)bermasalah.push({id:d.id,title:d.title,alasan:'ukuran berbeda dengan database'})}
+   catch(e){if(e?.nf)bermasalah.push({id:d.id,title:d.title,alasan:'berkas tidak ditemukan di Drive'});else gagal++}
+   verifikasi={diperiksa:docs.length,bermasalah,gagal}}
+  const live=ok=>!cfg?false:ok?(connection==='ok'?true:connection==='gagal'?false:null):false;   // null = belum diperiksa (tambahkan ?check=1)
+  return json({drive:{configured:cfg,missing:miss,connection},database:{migrasi_0002:migrated},folder:{root_tercatat:rootTercatat,root_ada:rootAda},siap:{unggah:live(migrated),unduh:live(true)},dokumen_drive:drive,verifikasi,dokumen_lama:{jumlah:legacy.length,keterangan:'Berkas lama (dulu di R2) TIDAK dapat dibaca aplikasi sampai dipulihkan dengan fitur ganti berkas. Metadata tidak dihapus.',daftar:legacy}});}
+ if(p[0]==='stats'){getOnly();return json(await q("SELECT (SELECT count(*) FROM documents WHERE deleted=0) total,(SELECT count(*) FROM upload_submissions r JOIN documents d ON d.id=r.document_id WHERE d.deleted=0 AND r.status='menunggu') menunggu,(SELECT count(*) FROM documents WHERE deleted=0 AND public=1) publik,(SELECT count(*) FROM users WHERE active=1) pengguna").first());}
  if(p[0]==='logs'){getOnly();return json(await all('SELECT l.created,x.name,l.action,l.target FROM activity_logs l LEFT JOIN users x ON x.id=l.user_id ORDER BY l.id DESC LIMIT 100'));}
  if(p[0]==='users'){
   if(m==='GET')return json(await all('SELECT id,username,name,role,spaces,active FROM users'));

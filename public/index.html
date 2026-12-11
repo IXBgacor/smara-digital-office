@@ -1,2 +1,34 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content=""><title>SMARA Digital Office</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap"><link rel="stylesheet" href="style.css">
-<header><a class="brand" href="#beranda"><b>SMARA Digital Office</b><span id="nama"></span></a><nav><a href="#beranda">Beranda</a><a href="#profil">Profil</a><a href="#publik">Dokumen publik</a><a href="#admin">Pengelola</a></nav></header><main id="m"></main><footer></footer><dialog id="d"></dialog><div id="n" role="status"></div><script src="config.js"></script><script src="app.js"></script></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14284B">
+<meta name="description" content="">
+<title>SMARA Digital Office</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#m">Lewati ke konten utama</a>
+<header class="top">
+ <div class="bar">
+  <a class="brand" href="#beranda"><span class="brand-t"><b>SMARA Digital Office</b><span id="nama"></span></span></a>
+  <button type="button" id="navbtn" class="navbtn" aria-expanded="false" aria-controls="mainnav">Menu</button>
+  <nav id="mainnav" class="mainnav" aria-label="Navigasi utama">
+   <a href="#beranda">Beranda</a>
+   <a href="#profil">Profil</a>
+   <a href="#publik">Dokumen publik</a>
+   <a href="#admin" class="login-link">Masuk pengelola</a>
+  </nav>
+ </div>
+</header>
+<main id="m" tabindex="-1"></main>
+<footer class="foot"></footer>
+<dialog id="d"></dialog>
+<div id="n" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

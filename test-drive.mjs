@@ -67,7 +67,7 @@ await scenario({},async c=>{
  const r=await c.upl(c.A,'masuk','Surat Rahasia Budi.pdf',PDF('isi surat'),{title:'SURAT-1'});const id=(await r.json()).id,row=c.row(id);
  const f=c.F.live(x=>!x.folder)[0],par=c.F.files.get(f.parents[0]),root=c.F.files.get(par.parents[0]);
  ok(r.status===201&&row.storage==='drive'&&row.drive_file_id===f.id&&row.file_key==='drive:'+f.id&&row.sha256&&c.F.live(x=>!x.folder&&!x.trashed).length===1,'unggah: tersimpan di Drive (tepat 1 berkas), ID Drive dan SHA-256 masuk D1, tidak ada binding R2 yang dibaca');
- ok(root.name==='SMARA Arsip'&&!root.parents&&par.name==='Surat Masuk'&&f.parents.length===1,'folder: SMARA Arsip > kategori (Surat Masuk) > berkas');
+ ok(root.name==='SMARA DIGITAL OFFICE'&&!root.parents&&par.name==='SURAT MASUK'&&f.parents.length===1,'folder: SMARA DIGITAL OFFICE > SURAT MASUK > berkas (Surat Masuk/Keluar hanya satu kategori, tanpa subfolder tambahan)');
  ok(/^[0-9a-f-]{36}\.pdf$/.test(f.name)&&!JSON.stringify([...c.F.files.values()].map(x=>x.name)).includes('Rahasia')&&f.props.app==='smara'&&f.mime==='application/pdf','nama berkas di Drive acak (nama asli tidak bocor ke Drive), tipe MIME dari server');
  ok(row.file_name==='Surat Rahasia Budi.pdf'&&row.sha256===crypto.createHash('sha256').update(PDF('isi surat')).digest('hex')&&row.size===PDF('isi surat').length,'D1 menyimpan nama asli, ukuran, dan SHA-256');
  ok(c.F.calls.every(x=>!x.path.includes('permissions'))&&c.F.calls.filter(x=>x.path.startsWith('/upload')||x.path.startsWith('/drive')).every(x=>x.auth),'tidak ada pembagian/izin publik di Drive; semua panggilan memakai token terotorisasi');
@@ -84,7 +84,7 @@ await scenario({},async c=>{
  const nf=await c.upl(c.G1,'masuk','u.pdf',PDF('guru'),{title:'DARI-GURU'});ok(nf.status===201&&c.s.prepare("SELECT public FROM documents WHERE title='DARI-GURU'").get().public===0,'unggahan uploader: tersimpan di Drive dan berklasifikasi INTERNAL (tidak otomatis publik)');
  await c.call('employees','POST',c.A,{name:'Pegawai Uji',position:'Guru',kind:'guru'});const eid=c.s.prepare('SELECT id FROM employees').get().id;
  await c.upl(c.A,'cpns','sk.pdf',PDF('sk'),{title:'SK-RAHASIA',employee_id:eid});const pf=c.F.files.get(c.row(c.s.prepare("SELECT id FROM documents WHERE title='SK-RAHASIA'").get().id).drive_file_id);
- ok(c.F.files.get(pf.parents[0]).name==='SK CPNS'&&![...c.F.files.values()].some(x=>/Pegawai Uji/.test(x.name)),'dokumen kepegawaian: folder per kategori, nama pegawai tidak muncul di Drive');
+ ok(c.F.files.get(pf.parents[0]).name==='SK CPNS'&&c.F.files.get(c.F.files.get(pf.parents[0]).parents[0]).name==='ADMINISTRASI KEPEGAWAIAN'&&![...c.F.files.values()].some(x=>/Pegawai Uji/.test(x.name)),'dokumen kepegawaian: ADMINISTRASI KEPEGAWAIAN > SK CPNS, nama pegawai tidak muncul di Drive');
 });
 
 /* ===== 3. Otorisasi (INTERNAL / PUBLIC) ===== */
@@ -194,7 +194,8 @@ await scenario({},async c=>{
  ok(st.drive.configured&&st.drive.missing.length===0&&st.database.migrasi_0002&&st.dokumen_drive===1&&st.dokumen_lama.jumlah===3&&st.dokumen_lama.daftar.map(x=>x.id).join()===[L.a,L.b,L.c].join(),'laporan admin: 1 dokumen di Drive, 3 dokumen lama yang belum ada di Drive (dokumen terhapus tidak dihitung)');
  ok(st.dokumen_lama.daftar.every(x=>x.key&&x.title&&x.file_name&&x.category&&'size'in x&&'public'in x)&&/TIDAK dapat dibaca/.test(st.dokumen_lama.keterangan)&&!JSON.stringify(st).includes('drive_file_id'),'laporan memuat id, judul, kategori, nama berkas, ukuran, key; tidak mengklaim dokumen lama sudah di Drive');
  ok((await c.call('storage/status','GET',c.G1)).status===403&&(await c.call('storage/status','GET','')).status===401&&(await c.call('storage/status','POST',c.A,{})).status===405,'laporan: hanya admin (403/401), hanya GET (405)');
- const calls=c.F.calls.length,chk=await(await c.call('storage/status?check=1','GET',c.A)).json();ok(chk.drive.connection==='ok'&&c.F.calls.length===calls+1&&c.F.calls.at(-1).url.includes('oauth2'),'?check=1: menguji kredensial dengan satu refresh token ke Google');
+ const calls=c.F.calls.length,chk=await(await c.call('storage/status?check=1','GET',c.A)).json();ok(chk.drive.connection==='ok'&&c.F.calls.length===calls+2&&c.F.calls.at(-2).url.includes('oauth2')&&chk.folder.root_ada===true&&chk.siap.unggah===true&&chk.siap.unduh===true,'?check=1: satu refresh token ke Google + satu pemeriksaan folder arsip; status siap unggah/unduh terkonfirmasi');
+ ok(st.siap.unggah===null&&st.siap.unduh===null&&st.folder.root_tercatat===true&&st.folder.root_ada===null&&st.verifikasi===null,'tanpa ?check: kesiapan dilaporkan "belum diperiksa" (null), bukan diklaim siap');
  c.F.badGrant=true;Date.now=()=>realNow()+7.2e6;const bad=await(await c.call('storage/status?check=1','GET',c.A)).json();c.F.badGrant=false;Date.now=realNow;ok(bad.drive.connection==='gagal'&&!SECRETS.some(s=>JSON.stringify(bad).includes(s)),'?check=1 dengan token ditolak: "gagal" tanpa membocorkan rahasia');
  const x1=await c.dl(c.A,L.a),x2=await c.dl('',L.a),x3=await c.dl('',L.b),x4=await c.dl(c.G1,L.b),x5=await c.dl('',L.c),x6=await c.dl(c.A,L.c);
  ok([x1,x2].every(r=>r.status===410)&&[x3,x5].every(r=>r.status===404)&&x4.status===404&&x6.status===410,'dokumen lama: otorisasi tetap berlaku (INTERNAL/kepegawaian 404 bagi yang tak berhak), 410 bagi yang berhak');
@@ -270,4 +271,27 @@ await scenario({},async c=>{
  ok(['SMA Negeri 1 Marabahan'].every(t=>fs.readFileSync('public/config.js','utf8').includes(t))&&fs.existsSync('public/logo.png'),'identitas sekolah dan logo tidak berubah');
  const leak=OUT.filter(x=>SECRETS.some(s=>x.includes(s)));ok(leak.length===0,'SELURUH respons HTTP, header, dan log selama semua tes tidak memuat Client ID/Secret/Refresh Token ('+OUT.length+' keluaran diperiksa)');
  const toks=OUT.filter(x=>/\bat-\d+\b/.test(x));ok(toks.length===0,'access token tidak pernah muncul di respons maupun log');}
+
+/* ===== 8. V5: struktur folder per ruang, balapan pembuatan folder, status & verifikasi ===== */
+await scenario({},async c=>{
+ await c.upl(c.A,'masuk','a.pdf',PDF('m'),{title:'M'});await c.upl(c.A,'keluar','a.pdf',PDF('k'),{title:'K'});await c.upl(c.A,'mou','a.pdf',PDF('p'),{title:'P'});
+ c.s.prepare("INSERT INTO subjects(name)VALUES('Mapel')").run();await c.upl(c.A,'rpp','a.pdf',PDF('r'),{title:'R',class:'X',subject_id:1});
+ const paths=c.F.live(x=>!x.folder).map(f=>c.F.files.get(f.parents[0])).map(par=>{const o=[];for(let f=par;f;f=c.F.files.get(f.parents?.[0]))o.unshift(f.name);return o.join(' > ')}).sort();
+ ok(paths.length===4&&paths.includes('SMARA DIGITAL OFFICE > SURAT MASUK')&&paths.includes('SMARA DIGITAL OFFICE > SURAT KELUAR')&&paths.some(x=>x.startsWith('SMARA DIGITAL OFFICE > DOKUMEN PENTING > '))&&paths.includes('SMARA DIGITAL OFFICE > ADMINISTRASI PEMBELAJARAN > RPP'),'struktur Drive: ruang berfolder sendiri; ruang berkategori banyak punya subfolder kategori ('+paths.join(' | ')+')');
+});
+await scenario({},async c=>{
+ {let n=0,gates=[0,1].map(()=>{let r;const p=new Promise(x=>r=x);return{p,r}});c.F.hooks.list=async()=>{const k=Math.floor(n/3);if(k>1)return;const g=gates[k];if(++n%3===0)g.r();await g.p}}   // paksa 3 permintaan sama-sama mencari folder (root, lalu SURAT MASUK) sebelum ada yang membuatnya
+ const rs=await Promise.all([c.upl(c.A,'masuk','a.pdf',PDF('1'),{title:'RACE-1'}),c.upl(c.A,'masuk','b.pdf',PDF('2'),{title:'RACE-2'}),c.upl(c.A,'masuk','c.pdf',PDF('3'),{title:'RACE-3'})]);
+ const live=c.F.live(x=>x.folder&&!x.trashed),files=c.F.live(x=>!x.folder&&!x.trashed);
+ ok(rs.every(r=>r.status===201)&&live.length===2&&files.length===3&&files.every(f=>f.parents[0]===live.find(x=>x.name==='SURAT MASUK').id),'3 unggahan serentak ke folder yang belum ada: tepat 1 root + 1 SURAT MASUK aktif (folder duplikat otomatis dibuang), semua berkas di folder yang sama');
+});
+await scenario({},async c=>{
+ const a=(await(await c.upl(c.A,'masuk','a.pdf',PDF('aa'),{title:'V-OK'})).json()).id,b=(await(await c.upl(c.A,'masuk','b.pdf',PDF('bb'),{title:'V-HILANG'})).json()).id,d=(await(await c.upl(c.A,'masuk','c.pdf',PDF('cc'),{title:'V-SAMPAH'})).json()).id;
+ c.F.files.delete(c.row(b).drive_file_id);c.F.files.get(c.row(d).drive_file_id).trashed=true;
+ const v=await(await c.call('storage/status?check=1&verify=1','GET',c.A)).json();
+ ok(v.verifikasi.diperiksa===3&&v.verifikasi.bermasalah.length===2&&v.verifikasi.bermasalah.some(x=>x.id===b&&/tidak ditemukan/.test(x.alasan))&&v.verifikasi.bermasalah.some(x=>x.id===d&&/Sampah/.test(x.alasan))&&!v.verifikasi.bermasalah.some(x=>x.id===a),'?verify=1: mendeteksi berkas hilang dan berkas di Sampah Drive, berkas sehat tidak dilaporkan');
+ ok(!JSON.stringify(v).includes(c.row(a).drive_file_id)&&!SECRETS.some(s=>JSON.stringify(v).includes(s)),'laporan verifikasi tidak memuat ID Drive atau rahasia');
+ const nv=await(await c.call('storage/status?verify=1','GET',c.A)).json();ok(nv.verifikasi===null,'?verify tanpa ?check tidak memanggil Drive (verifikasi null)');
+ const stt=await(await c.call('stats','GET',c.A)).json();ok(stt.total===3&&stt.publik===0&&stt.pengguna===3,'statistik dasbor: total, publik, akun aktif');
+});
 pr(n,'uji Google Drive lulus');

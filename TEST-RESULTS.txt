@@ -1,10 +1,13 @@
+SMARA Digital Office V5 — hasil pengujian AKTUAL (dijalankan 11 Des 2026, Node v22.23.5)
+Catatan: seluruh tes memakai D1 dan Google Drive TIRUAN pada mesin lokal. Tidak ada pengujian terhadap Google Drive sungguhan, Cloudflare, atau production.
+
 
 > test
-> npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs
+> npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs && node test-ui.mjs
 
 
 > check
-> node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js
+> node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js && node --check test-ui.mjs
 
 LULUS sandi salah ditolak
 LULUS login admin
@@ -288,7 +291,7 @@ LULUS migrasi 0003: data dokumen lama tidak berubah dan tetap berlabel r2 (belum
 LULUS trigger 0003: dokumen berstatus drive wajib punya drive_file_id (INSERT dan UPDATE); data lama berlabel r2 tetap bisa dimasukkan ulang saat restore cadangan
 LULUS migrasi 0002: tabel drive_folders dan kolom drive_file_id ada
 LULUS unggah: tersimpan di Drive (tepat 1 berkas), ID Drive dan SHA-256 masuk D1, tidak ada binding R2 yang dibaca
-LULUS folder: SMARA Arsip > kategori (Surat Masuk) > berkas
+LULUS folder: SMARA DIGITAL OFFICE > SURAT MASUK > berkas (Surat Masuk/Keluar hanya satu kategori, tanpa subfolder tambahan)
 LULUS nama berkas di Drive acak (nama asli tidak bocor ke Drive), tipe MIME dari server
 LULUS D1 menyimpan nama asli, ukuran, dan SHA-256
 LULUS tidak ada pembagian/izin publik di Drive; semua panggilan memakai token terotorisasi
@@ -301,7 +304,7 @@ LULUS kategori baru: hanya 1 subfolder baru; cache folder tersimpan di D1
 LULUS cache D1 hilang: folder yang sudah ada di Drive ditemukan ulang, tidak digandakan
 LULUS folder dihapus orang di Drive: dibuat ulang otomatis, unggahan tetap berhasil
 LULUS unggahan uploader: tersimpan di Drive dan berklasifikasi INTERNAL (tidak otomatis publik)
-LULUS dokumen kepegawaian: folder per kategori, nama pegawai tidak muncul di Drive
+LULUS dokumen kepegawaian: ADMINISTRASI KEPEGAWAIAN > SK CPNS, nama pegawai tidak muncul di Drive
 LULUS INTERNAL: anonim dan uploader (termasuk pemilik) ditolak 404
 LULUS hapus/ubah/ganti/status penyimpanan: uploader 403, anonim 401
 LULUS permintaan tanpa izin tidak menghasilkan SATU PUN panggilan ke Google Drive
@@ -351,7 +354,8 @@ LULUS izin Drive kurang: 503 pesan aman
 LULUS laporan admin: 1 dokumen di Drive, 3 dokumen lama yang belum ada di Drive (dokumen terhapus tidak dihitung)
 LULUS laporan memuat id, judul, kategori, nama berkas, ukuran, key; tidak mengklaim dokumen lama sudah di Drive
 LULUS laporan: hanya admin (403/401), hanya GET (405)
-LULUS ?check=1: menguji kredensial dengan satu refresh token ke Google
+LULUS ?check=1: satu refresh token ke Google + satu pemeriksaan folder arsip; status siap unggah/unduh terkonfirmasi
+LULUS tanpa ?check: kesiapan dilaporkan "belum diperiksa" (null), bukan diklaim siap
 LULUS ?check=1 dengan token ditolak: "gagal" tanpa membocorkan rahasia
 LULUS dokumen lama: otorisasi tetap berlaku (INTERNAL/kepegawaian 404 bagi yang tak berhak), 410 bagi yang berhak
 LULUS metadata dokumen lama tetap tampil di daftar, pencarian, dan daftar publik
@@ -394,4 +398,25 @@ LULUS kode Worker tidak membuat izin/tautan bagikan di Drive (regex diuji dapat 
 LULUS identitas sekolah dan logo tidak berubah
 LULUS SELURUH respons HTTP, header, dan log selama semua tes tidak memuat Client ID/Secret/Refresh Token (419 keluaran diperiksa)
 LULUS access token tidak pernah muncul di respons maupun log
-124 uji Google Drive lulus
+LULUS struktur Drive: ruang berfolder sendiri; ruang berkategori banyak punya subfolder kategori (SMARA DIGITAL OFFICE > ADMINISTRASI PEMBELAJARAN > RPP | SMARA DIGITAL OFFICE > DOKUMEN PENTING > MoU | SMARA DIGITAL OFFICE > SURAT KELUAR | SMARA DIGITAL OFFICE > SURAT MASUK)
+LULUS 3 unggahan serentak ke folder yang belum ada: tepat 1 root + 1 SURAT MASUK aktif (folder duplikat otomatis dibuang), semua berkas di folder yang sama
+LULUS ?verify=1: mendeteksi berkas hilang dan berkas di Sampah Drive, berkas sehat tidak dilaporkan
+LULUS laporan verifikasi tidak memuat ID Drive atau rahasia
+LULUS ?verify tanpa ?check tidak memanggil Drive (verifikasi null)
+LULUS statistik dasbor: total, publik, akun aktif
+131 uji Google Drive lulus
+LULUS HTML semantik: lang=id, viewport, skip link, header/nav/main/footer
+LULUS tidak ada skrip/gaya inline atau atribut on* (sesuai CSP script-src 'self')
+LULUS CSS: focus-visible, prefers-reduced-motion, prefers-contrast
+LULUS CSS: tanpa gradient dan efek kaca (liquid glass)
+LULUS CSS: palet utama navy (hijau hanya dipakai untuk lencana status "berhasil", bukan warna desain)
+LULUS CSS: target sentuh 44px, tabel menjadi kartu di HP, tanpa overflow horizontal
+LULUS HTML/CSS: satu-satunya sumber eksternal adalah Google Fonts (sesuai CSP)
+LULUS identitas: nama, NPSN, logo (tanpa foto sekolah)
+LULUS profil: visi, 8 misi, dan sumber resmi terisi
+LULUS config: tidak ada placeholder, tidak ada email yang tidak terverifikasi
+LULUS aset visual: hanya logo.png (tanpa foto resmi)
+LULUS tautan eksternal: hanya http(s) dan rel=noopener
+12 uji frontend lulus
+
+Render manual Chromium (API ditiru): 9 halaman x (HP 360px, desktop 1280px): overflow horizontal = tidak ada; galat konsol/JS = tidak ada.

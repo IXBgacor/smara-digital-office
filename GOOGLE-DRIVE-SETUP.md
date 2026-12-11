@@ -4,7 +4,16 @@ Panduan untuk administrator. Semua langkah di sini dilakukan **manual oleh Anda*
 Nama menu Google Cloud Console sering berubah; jika tampilannya berbeda, cari menu dengan nama yang mirip.
 
 ## Ringkasan cara kerja
-- Dokumen disimpan di Google Drive milik **satu akun Google sekolah** (pemilik arsip). Aplikasi membuat folder `SMARA Arsip` dan satu subfolder per kategori (Surat Masuk, SK CPNS, dst.).
+- Dokumen disimpan di Google Drive milik **satu akun Google sekolah** (pemilik arsip). Aplikasi membuat struktur folder berikut secara otomatis saat unggahan pertama (tidak perlu dibuat manual; folder dicari berdasarkan nama dulu sehingga tidak digandakan):
+  ```
+  SMARA DIGITAL OFFICE/
+  ├─ SURAT MASUK/                      (berkas langsung di sini)
+  ├─ SURAT KELUAR/                     (berkas langsung di sini)
+  ├─ DOKUMEN PENTING/<kategori>/       (Berita Acara, MoU, Piagam Penghargaan, Akreditasi, Lainnya)
+  ├─ ADMINISTRASI PEMBELAJARAN/<kategori>/   (Program Tahunan, Program Semester, Capaian Pembelajaran, RPP)
+  └─ ADMINISTRASI KEPEGAWAIAN/<kategori>/    (SK CPNS, SK PNS, Berkala, Kenaikan Pangkat, Lainnya)
+  ```
+  ID folder disimpan di tabel D1 `drive_folders`. Bila folder dihapus/dipindah di Drive, aplikasi menemukannya kembali atau membuatnya ulang satu kali. **Perubahan V5:** V4.2 memakai `SMARA Arsip > <kategori>`. Bila Drive Anda belum pernah dipakai (kredensial belum dikonfigurasi), tidak ada yang perlu dilakukan. Bila sudah ada unggahan dari V4.2, folder root lama tetap dipakai dan unggahan baru mengikuti struktur baru; berkas lama tidak dipindahkan.
 - Google Drive satu-satunya penyimpanan dokumen. Browser tidak pernah berhubungan dengan Google. Semua unggah/unduh lewat Worker, **setelah** izin diperiksa di D1. Berkas di Drive tidak dibagikan dan tidak memiliki tautan publik.
 - Hak akses yang diminta hanya `drive.file`: aplikasi hanya bisa melihat berkas dan folder **yang dibuatnya sendiri**. Isi Drive lainnya tidak terjangkau.
 - Klasifikasi: **INTERNAL** = `public=0` (hanya yang berizin, lewat login). **PUBLIC** = `public=1` (hanya setelah admin mempublikasikan, tetap dilayani lewat Worker). Dokumen kepegawaian selalu INTERNAL (dikunci juga di database). Tidak ada dokumen yang berubah otomatis dari INTERNAL ke PUBLIC.
@@ -15,7 +24,7 @@ Nama menu Google Cloud Console sering berubah; jika tampilannya berbeda, cari me
 | `GOOGLE_CLIENT_ID` | Secret | Langkah 4 |
 | `GOOGLE_CLIENT_SECRET` | Secret | Langkah 4 |
 | `GOOGLE_REFRESH_TOKEN` | Secret | Langkah 5 |
-| `DRIVE_ROOT_NAME` | Variabel biasa (opsional) | Nama folder induk, bawaan `SMARA Arsip` |
+| `DRIVE_ROOT_NAME` | Variabel biasa (opsional) | Nama folder induk, bawaan `SMARA DIGITAL OFFICE` |
 
 **Tidak ada binding atau bucket Cloudflare R2** yang perlu dibuat atau dipertahankan. Bila ketiga secret belum lengkap, unggah/ganti/unduh dokumen gagal dengan pesan "Penyimpanan Google Drive belum dikonfigurasi" (503); aplikasi tidak beralih ke penyimpanan lain.
 
@@ -78,8 +87,9 @@ Jalankan `0002_drive_storage.sql` dan `0003_drive_only.sql` (keduanya dijalankan
 
 ## Langkah 8 — Deploy (Anda sendiri) dan uji
 1. Deploy seperti biasa (`npx wrangler pages deploy`). Bila proyek Pages Anda dulu diatur lewat dashboard dengan binding R2 `FILES`, hapus binding itu di Settings proyek (tidak lagi dibutuhkan; belum saya verifikasi bagaimana dashboard Anda menyimpannya).
-2. Masuk sebagai admin, unggah satu dokumen uji (PDF) ke *Surat Masuk*. Periksa di Drive akun sekolah: folder `SMARA Arsip` → `Surat Masuk` berisi satu berkas bernama acak (nama asli ada di database, bukan di Drive).
+2. Masuk sebagai admin, unggah satu dokumen uji (PDF) ke *Surat Masuk*. Periksa di Drive akun sekolah: folder `SMARA DIGITAL OFFICE` → `SURAT MASUK` berisi satu berkas bernama acak (nama asli ada di database, bukan di Drive).
 3. Unduh dokumen itu dari aplikasi; periksa isinya.
+   Lalu buka menu **Pengelolaan → Penyimpanan** (atau `/api/storage/status`): tekan *Periksa koneksi ke Google* (Autentikasi, Folder arsip, Siap unggah/unduh harus berstatus berhasil) dan *Cocokkan berkas di Drive* (membandingkan 20 dokumen terbaru dengan berkasnya di Drive).
 4. Coba unggah sebagai akun uploader biasa, dan pastikan uploader lain tidak dapat melihatnya.
 
 Jika unggah gagal dengan "belum dikonfigurasi" atau "Akses ... ditolak", periksa ketiga secret dan status publikasi (Langkah 3).
@@ -111,4 +121,13 @@ Setelah semua diverifikasi, bucket R2 lama (jika ada) dapat dihapus **oleh Anda*
 | "arsip lama yang belum dipindahkan" (410) | Dokumen lama (dulu di R2), belum dipulihkan | Langkah 9 |
 | "Database belum dimigrasi" (503) | Migrasi 0002 belum dijalankan | `wrangler d1 migrations apply smara --remote` |
 | "Berkas hilang" (404) pada dokumen tertentu | Berkas dihapus manual dari Drive | Pulihkan dari Sampah Drive (30 hari) atau unggah ulang lewat fitur ganti |
-Catatan: jangan menghapus atau membagikan folder `SMARA Arsip` secara manual. Hapus dokumen di aplikasi memindahkan berkas ke **Sampah Drive** (bisa dipulihkan Google selama 30 hari). Rotasi rahasia: ulangi Langkah 5–6, lalu cabut token lama di https://myaccount.google.com/permissions.
+Catatan: jangan menghapus, memindahkan, atau membagikan folder `SMARA DIGITAL OFFICE` secara manual. Hapus dokumen di aplikasi memindahkan berkas ke **Sampah Drive** (bisa dipulihkan Google selama 30 hari). Rotasi rahasia: ulangi Langkah 5–6, lalu cabut token lama di https://myaccount.google.com/permissions.
+
+## Memeriksa status penyimpanan (V5)
+`GET /api/storage/status` (hanya admin, setelah login). Tidak pernah memuat rahasia, token, atau ID Drive.
+| Parameter | Fungsi |
+|---|---|
+| (tanpa) | Hanya membaca D1: kelengkapan secret, migrasi, folder arsip tercatat, jumlah dokumen di Drive, daftar dokumen lama. `siap.unggah`/`siap.unduh` bernilai `null` = **belum diperiksa**, bukan "siap". |
+| `?check=1` | Menukar refresh token ke Google (menguji autentikasi) dan memeriksa folder arsip. `siap.*` menjadi `true`/`false`. |
+| `?check=1&verify=1` | Ditambah: mencocokkan sampai 20 dokumen Drive terbaru dengan berkasnya (hilang, di Sampah, atau ukuran berbeda). |
+Pemeriksaan hanya berjalan saat admin menekan tombolnya di layar *Penyimpanan*; tidak ada pemeriksaan otomatis berkala.
