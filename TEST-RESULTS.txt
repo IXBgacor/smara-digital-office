@@ -1,0 +1,397 @@
+
+> test
+> npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs
+
+
+> check
+> node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js
+
+LULUS sandi salah ditolak
+LULUS login admin
+LULUS unggah admin
+LULUS unggah guru sesuai izin
+LULUS guru ditolak di ruang lain
+unggahan ditolak: pdf bukan PDF
+LULUS isi berkas palsu ditolak
+LULUS berkas terlalu besar ditolak
+LULUS internal tertutup untuk publik
+LULUS guru tidak bisa membaca arsip
+LULUS guru hanya melihat kiriman sendiri
+LULUS guru tidak bisa menghapus
+LULUS publik bisa pratinjau PDF
+LULUS pencarian
+LULUS kepegawaian terlindungi
+LULUS perangkat pembelajaran
+LULUS soft delete
+LULUS akun nonaktif
+LULUS logout
+LULUS CRUD mapel dan tambah ulang
+LULUS CRUD pegawai
+LULUS ubah nama tidak mengubah status akun
+LULUS guru ditolak: users
+LULUS guru ditolak: logs
+LULUS guru ditolak: stats
+LULUS gagal database tidak menyisakan berkas
+LULUS gagal Drive ditangani
+LULUS unduh
+LULUS halaman admin: dash
+LULUS halaman admin: subjects
+LULUS halaman admin: employees
+LULUS halaman admin: users
+LULUS halaman admin: logs
+LULUS halaman admin: masuk
+LULUS halaman admin: keluar
+LULUS halaman admin: penting
+LULUS halaman admin: belajar
+LULUS halaman admin: pegawai
+LULUS identitas: header dan metadata
+LULUS identitas: footer dan profil, tanpa XSS
+LULUS identitas tidak ditulis tetap
+LULUS admin ubah nama sendiri tanpa keluar
+LULUS admin tidak bisa menonaktifkan diri
+LULUS login berhasil tidak menghabiskan batas percobaan
+43 uji lulus
+LULUS hash baru: format dan 600.000 iterasi
+LULUS salt acak per hash
+LULUS parseHash: format lama sah, sampah dan iterasi terlalu rendah ditolak
+LULUS hash buatan V4.1 asli terverifikasi oleh V4.2
+LULUS sandi salah: ditolak dan hash lama tidak berubah
+LULUS akun hash lama tetap bisa login (tidak terkunci)
+LULUS login berhasil memigrasi hash ke 600.000 iterasi
+LULUS login berikutnya memakai hash baru tanpa menulis ulang
+LULUS hash rusak/tak dikenal: ditolak, bukan error 500
+LULUS hash kosong: ditolak
+LULUS password hilang/bukan string: 400 (tidak menjadi "undefined")
+LULUS JSON rusak/array: 400 bukan 500
+LULUS body login terlalu besar: 413
+LULUS password sangat panjang ditolak tanpa beban hash
+LULUS kebijakan sandi: min 12, maks 1024, bukan nama pengguna
+LULUS sandi >200 karakter bisa dipakai login (tidak terpotong)
+LULUS batas Workers: akun hash lama tetap bisa login
+LULUS batas Workers: hash lama tidak ditulis ulang/diturunkan
+LULUS batas Workers: 600.000 dicoba sekali, lalu runtime dikenali dan tidak dicoba lagi
+LULUS batas Workers: hash >100k tidak bisa diverifikasi → 503 jelas (bukan 401 menyesatkan), tanpa sesi
+LULUS batas Workers: pengguna tak dikenal tetap 401
+LULUS batas Workers: pembuatan akun tidak gagal
+LULUS batas Workers: akun baru memakai 100.000 (maks. platform) dan bisa login
+LULUS rate limit per IP: percobaan ke-11 → 429
+LULUS rate limit per IP: sandi benar pun ditolak selama terkunci
+LULUS IP lain tidak ikut terkunci
+LULUS rate limit per akun: serangan terdistribusi (banyak IP) dihentikan
+LULUS rate limit per akun tidak mengunci akun lain
+LULUS jendela kedaluwarsa: kunci terbuka dan baris lama dibersihkan
+LULUS cookie: __Host-, HttpOnly, Secure, SameSite=Strict, Path=/, tanpa Domain, 8 jam
+LULUS token sesi disimpan sebagai hash SHA-256, bukan teks asli
+LULUS sesi kedaluwarsa mutlak 8 jam di server
+LULUS cookie lama bernama "sid" tidak diterima
+LULUS token berformat salah ditolak
+LULUS sesi valid diterima
+LULUS sesi kedaluwarsa ditolak server
+LULUS sesi kedaluwarsa dibersihkan saat login
+LULUS logout: cookie dihapus (termasuk "sid" lama) dan sesi dicabut di server
+LULUS jumlah sesi aktif per akun dibatasi (10)
+LULUS akun dinonaktifkan: sesi dicabut dan tidak bisa login
+LULUS CSRF: Origin asing ditolak di semua endpoint mutasi
+LULUS CSRF: tanpa Origin ditolak di semua endpoint mutasi
+LULUS CSRF: tanpa header X-Smara ditolak di semua endpoint mutasi
+LULUS CSRF: Sec-Fetch-Site lintas situs ditolak
+LULUS GET same-origin tetap normal
+LULUS POST same-origin sah tetap diterima
+LULUS metode PUT ditolak (405)
+LULUS metode OPTIONS ditolak (405)
+LULUS metode HEAD ditolak (405)
+LULUS metode salah pada endpoint baca ditolak (405)
+LULUS uploader hanya melihat arsipnya sendiri
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?q=RAHASIA-G2
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?q=catatan-g2
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?q=KELUAR
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?space=keluar
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?category=keluar
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?space=pegawai
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?category=cpns
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?employee_id=1
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?q=INTERNAL
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?q=SK-PEGAWAI
+LULUS uploader tak bisa mengintip arsip lain lewat: docs?q=Pegawai Uji
+LULUS karakter LIKE (% dan _) diperlakukan literal
+LULUS injeksi SQL pada parameter pencarian tidak berefek
+LULUS guru1 tidak bisa mengunduh arsip milik uploader lain
+LULUS guru1 tidak bisa mengunduh arsip internal admin
+LULUS guru1 tidak bisa mengunduh arsip kepegawaian
+LULUS guru2 tidak bisa mengunduh arsip milik uploader lain
+LULUS guru2 tidak bisa mengunduh arsip internal admin
+LULUS guru2 tidak bisa mengunduh arsip kepegawaian
+LULUS uploader tidak bisa mengunduh arsip internal miliknya sendiri (kebijakan V4.1 dipertahankan)
+LULUS uploader tak bisa ubah/hapus dokumen #1
+LULUS uploader tak bisa ubah/hapus dokumen #2
+LULUS uploader tak bisa ubah/hapus dokumen #4
+LULUS uploader tak bisa ubah/hapus dokumen #5
+LULUS admin tak bisa mempublikasikan arsip kepegawaian
+LULUS uploader ditolak: users
+LULUS uploader ditolak: logs
+LULUS uploader ditolak: stats
+LULUS uploader tidak menerima daftar pegawai
+LULUS uploader ditolak: POST users
+LULUS uploader ditolak: PATCH users/1
+LULUS uploader ditolak: POST subjects
+LULUS uploader ditolak: POST employees
+LULUS uploader ditolak: DELETE employees/1
+LULUS tanpa login: GET me → 401
+LULUS tanpa login: GET docs → 401
+LULUS tanpa login: GET stats → 401
+LULUS tanpa login: GET logs → 401
+LULUS tanpa login: GET users → 401
+LULUS tanpa login: POST docs → 401
+LULUS tanpa login: PATCH docs/1 → 401
+LULUS tanpa login: DELETE docs/1 → 401
+LULUS tanpa login: POST users → 401
+LULUS tanpa login: PATCH users/1 → 401
+LULUS tanpa login: POST subjects → 401
+LULUS tanpa login: POST employees → 401
+LULUS tanpa login: POST logout → 401
+LULUS tanpa login: berkas internal/kepegawaian/ID aneh → 404
+LULUS dokumen yang dipublikasikan admin bisa diunduh, tetapi tidak muncul di daftar uploader lain
+LULUS daftar publik hanya memuat kolom minimal (tanpa nomor, catatan, pengunggah)
+LULUS dokumen publik yang dihapus langsung tertutup
+LULUS dokumen terhapus tidak bisa dipublikasikan ulang
+LULUS data lama: spaces "pegawai" tidak memberi hak unggah kepegawaian
+LULUS pertahanan berlapis: arsip kepegawaian tidak pernah masuk daftar uploader
+LULUS ruang unggah dinormalisasi: spasi dibuang, duplikat dan "pegawai" disaring
+LULUS nama ruang tak dikenal ditolak (400)
+LULUS data lama dengan spasi ("masuk, keluar") tetap berfungsi
+LULUS username ganda: 409, bukan 500
+LULUS ganti ke username yang dipakai: 409
+LULUS jenis pegawai tak valid: 400, bukan 500
+LULUS PATCH dengan body null/array: 400
+LULUS nama mapel ganda: 409
+LULUS unduhan: attachment, nosniff, CSP sandbox, no-store
+LULUS pratinjau PDF tetap inline (tanpa sandbox yang merusak penampil PDF)
+LULUS nama berkas: CRLF dan karakter bidi disaring, tak ada injeksi header
+LULUS nama berkas panjang dipotong tanpa menghilangkan ekstensi
+LULUS PDF dengan ekstensi huruf besar diterima
+LULUS PDF tanpa header %PDF- dan berkas kosong ditolak
+LULUS PNG asli diterima
+LULUS PNG dengan signature tidak lengkap/tanpa IHDR ditolak
+LULUS JPG diterima; ekstensi .jpeg tetap tidak didukung seperti V4.1
+LULUS ekstensi tidak cocok dengan isi ditolak
+LULUS ekstensi ditolak: f.exe
+LULUS ekstensi ditolak: f.pdf.exe
+LULUS ekstensi ditolak: f
+LULUS ekstensi ditolak: f.
+LULUS ekstensi ditolak: f.html
+LULUS ekstensi ditolak: f.svg
+LULUS ekstensi ditolak: f.docm
+LULUS ekstensi ditolak: f.xlsm
+LULUS ekstensi ditolak: f.zip
+LULUS PDF berkedok .docx ditolak
+LULUS ALLOWED_TYPES dari konfigurasi tetap dihormati
+LULUS ekstensi bernama properti Object tidak lolos
+LULUS field "category" berupa berkas: 400, bukan 500
+LULUS subject_id bukan angka: 400
+LULUS field "file" berupa teks: 400
+LULUS unggahan non-multipart: 415
+LULUS unggahan tanpa body: 400, bukan 500
+LULUS Content-Length raksasa tidak membuat server membaca body
+LULUS uploader tanpa ruang: ditolak sebelum body dibaca
+LULUS DOCX nyata diterima: lo.docx
+LULUS DOCX nyata diterima: pydocx.docx
+LULUS DOCX nyata diterima: pydocx_img_link.docx
+LULUS XLSX nyata diterima: lo.xlsx
+LULUS XLSX nyata diterima: pyxlsx.xlsx
+LULUS XLSX nyata diterima: pyxlsx_chart.xlsx
+LULUS DOCX minimal sintetis diterima
+LULUS XLSX minimal sintetis diterima
+LULUS DOCX dengan data descriptor (flag bit 3) diterima
+LULUS DOCX dengan entri tersimpan (tanpa kompresi) diterima
+LULUS embeddings .xlsx, printerSettings.bin, media svg yang sah diterima
+LULUS hyperlink eksternal https/mailto diterima
+LULUS Target dokumen utama dengan awalan "/" diterima
+LULUS DOCX asli dengan ekstensi .xlsx ditolak [jenis konten dokumen utama (application/vnd.openxm]
+LULUS XLSX asli dengan ekstensi .docx ditolak [jenis konten dokumen utama (application/vnd.openxm]
+LULUS hanya magic bytes "PK\3\4" tanpa struktur ZIP ditolak [penutup ZIP tidak ditemukan atau ada data tambahan]
+LULUS PK + sampah ditolak [penutup ZIP tidak ditemukan atau ada data tambahan]
+LULUS ZIP kosong (hanya EOCD) ditolak [bukan arsip ZIP yang diawali entri berkas]
+LULUS ZIP terpotong ditolak [penutup ZIP tidak ditemukan atau ada data tambahan]
+LULUS data tambahan setelah ZIP (polyglot) ditolak [penutup ZIP tidak ditemukan atau ada data tambahan]
+LULUS prefiks PDF + ZIP (polyglot) ditolak [bukan arsip ZIP yang diawali entri berkas]
+LULUS data sebelum entri pertama ditolak [bukan arsip ZIP yang diawali entri berkas]
+LULUS jumlah entri tidak cocok direktori ditolak [ZIP multi-bagian tidak didukung]
+LULUS komentar ZIP tidak konsisten ditolak [penutup ZIP tidak ditemukan atau ada data tambahan]
+LULUS dokumen makro (docm) berkedok docx ditolak [jenis konten dokumen utama (application/vnd.ms-wor]
+LULUS templat (dotx) ditolak [jenis konten dokumen utama (application/vnd.openxm]
+LULUS xlsm berkedok xlsx ditolak [jenis konten dokumen utama (application/vnd.ms-exc]
+LULUS vbaProject.bin ditolak [bagian tidak diizinkan: word/vbaProject.bin]
+LULUS oleObject .bin ditolak [bagian tidak diizinkan: word/embeddings/oleObject1]
+LULUS executable di embeddings ditolak [bagian tidak diizinkan: word/embeddings/payload.ex]
+LULUS ActiveX ditolak [bagian tidak diizinkan: word/activeX/activeX1.xml]
+LULUS berkas .bin tak dikenal ditolak [bagian tidak diizinkan: word/x.bin]
+LULUS path traversal ../ ditolak [nama entri berbahaya: ../../etc/passwd]
+LULUS path absolut ditolak [nama entri berbahaya: /abs/evil.xml]
+LULUS backslash pada nama entri ditolak [nama entri berbahaya: word\..\evil.xml]
+LULUS drive letter ditolak [nama entri berbahaya: C:/evil.xml]
+LULUS nama entri ganda (beda huruf besar) ditolak [nama entri ganda]
+LULUS nama entri ganda persis ditolak [nama entri ganda]
+LULUS entri terenkripsi ditolak [entri terenkripsi tidak diizinkan]
+LULUS metode kompresi tak didukung ditolak [metode kompresi tidak didukung]
+LULUS nama header lokal ≠ direktori ditolak [header lokal tidak cocok dengan direktori]
+LULUS entri saling tumpang tindih ditolak [header lokal tidak cocok dengan direktori]
+LULUS CRC [Content_Types].xml salah ditolak [bagian rusak: [Content_Types].xml]
+LULUS ukuran dinyatakan lebih kecil dari isi sebenarnya ditolak [isi melebihi ukuran yang dinyatakan: [Content_Type]
+LULUS aliran deflate rusak ditolak [bagian rusak: [Content_Types].xml]
+LULUS zip bomb (ukuran dinyatakan 400 MB) ditolak [rasio kompresi tidak wajar (indikasi zip bomb)]
+LULUS zip bomb sungguhan (120 MB nol → ~120 KB) ditolak [rasio kompresi tidak wajar (indikasi zip bomb)]
+LULUS jumlah entri berlebihan ditolak [jumlah entri ZIP tidak wajar]
+LULUS DOCTYPE/ENTITY (XXE, billion laughs) ditolak [DOCTYPE/ENTITY tidak diizinkan di [Content_Types].]
+LULUS attachedTemplate eksternal (template injection) ditolak [relasi eksternal tidak diizinkan di _rels/.rels]
+LULUS externalLink ke UNC/file ditolak [relasi eksternal tidak diizinkan di xl/_rels/workb]
+LULUS hyperlink javascript: ditolak [tautan berbahaya di word/_rels/document.xml.rels]
+LULUS gambar eksternal (pelacak) ditolak [relasi eksternal tidak diizinkan di word/_rels/doc]
+LULUS tanpa _rels/.rels ditolak [bagian wajib tidak ada: _rels/.rels]
+LULUS tanpa [Content_Types].xml ditolak [bagian wajib tidak ada: [Content_Types].xml]
+LULUS dokumen utama yang dirujuk tidak ada ditolak [dokumen utama tidak ditemukan]
+LULUS dokumen utama eksternal ditolak [dokumen utama tidak boleh eksternal]
+LULUS [Content_Types].xml terlalu besar ditolak [bagian terlalu besar: [Content_Types].xml]
+LULUS buffer kosong ditolak tanpa exception
+LULUS unggah DOCX/XLSX sah lewat endpoint: 201 dan MIME dari server
+LULUS unggah DOCX palsu: 415, tidak tersimpan, pesan aman
+LULUS berkas ditolak tidak pernah dikirim ke Google Drive
+LULUS DOCX diunggah sebagai .xlsx lewat endpoint: 415
+LULUS uploader biasa juga bisa mengunggah DOCX sah
+LULUS CSP: object-src none, form-action self, frame-ancestors none, base-uri none, script-src self
+LULUS CSP: tanpa unsafe-inline/unsafe-eval/wildcard/http:/data:
+LULUS CSP: sumber font dan koneksi tetap minimal
+LULUS header keamanan halaman: nosniff, XFO, HSTS, Referrer-Policy, COOP, Permissions-Policy
+LULUS respons API: CSP ketat, no-store, JSON
+LULUS kompatibilitas CSP: tidak ada script inline, handler on*=, atau atribut style
+LULUS UI tidak memakai iframe/object/embed/eval (aman dengan CSP baru)
+LULUS tidak ada sumber eksternal selain Google Fonts
+LULUS identitas sekolah dan logo tidak berubah
+LULUS admin.mjs: hash bawaan 100.000 (aman diverifikasi Cloudflare Workers)
+LULUS admin dari skrip bisa login dan hash dimigrasi ke 600.000 bila runtime mengizinkan
+LULUS admin.mjs menolak sandi pendek/panjang, iterasi tak valid, dan username berisi SQL
+218 uji keamanan lulus
+LULUS Drive belum dikonfigurasi: unggah gagal 503 dengan pesan jelas, tidak ada baris D1, tidak beralih ke penyimpanan lain
+LULUS Drive belum dikonfigurasi: unggah uploader dan ganti berkas juga 503
+LULUS Drive belum dikonfigurasi: tidak ada panggilan ke Google sama sekali
+LULUS status admin: menyebut NAMA secret yang kurang (bukan nilainya)
+LULUS tanpa Drive: login, daftar dokumen, dashboard, halaman publik tetap berjalan
+LULUS runtime tanpa binding FILES: tidak ada error runtime, dokumen lama menjawab 410
+LULUS secret setengah lengkap dianggap belum dikonfigurasi (gagal tertutup)
+LULUS database belum dimigrasi 0002: unggah gagal 503 dengan petunjuk, berkas Drive yang sempat dibuat dibersihkan
+LULUS database belum dimigrasi: status melaporkannya dan dokumen lama tetap tercantum (410 saat diunduh)
+LULUS database belum dimigrasi: ganti berkas 503; daftar dokumen tetap jalan
+LULUS migrasi 0002 pada data V4.2: dokumen, pengguna, log tidak berubah
+LULUS migrasi 0002: semua dokumen lama bertanda storage=r2
+LULUS migrasi 0002: hanya dokumen kepegawaian publik (data menyimpang) yang diprivatkan
+LULUS trigger database: dokumen kepegawaian tidak bisa dibuat/diubah menjadi publik (INSERT, UPDATE public, pindah kategori)
+LULUS migrasi 0003: data dokumen lama tidak berubah dan tetap berlabel r2 (belum ada di Drive)
+LULUS trigger 0003: dokumen berstatus drive wajib punya drive_file_id (INSERT dan UPDATE); data lama berlabel r2 tetap bisa dimasukkan ulang saat restore cadangan
+LULUS migrasi 0002: tabel drive_folders dan kolom drive_file_id ada
+LULUS unggah: tersimpan di Drive (tepat 1 berkas), ID Drive dan SHA-256 masuk D1, tidak ada binding R2 yang dibaca
+LULUS folder: SMARA Arsip > kategori (Surat Masuk) > berkas
+LULUS nama berkas di Drive acak (nama asli tidak bocor ke Drive), tipe MIME dari server
+LULUS D1 menyimpan nama asli, ukuran, dan SHA-256
+LULUS tidak ada pembagian/izin publik di Drive; semua panggilan memakai token terotorisasi
+LULUS ID Drive tidak pernah dikirim ke frontend
+LULUS unduh: isi identik, header aman, lewat Worker
+LULUS pratinjau PDF inline
+LULUS pratinjau gambar inline; DOCX hanya unduh (pratinjau DOCX tidak tersedia); isi biner identik
+LULUS unggah kedua ke kategori sama: folder dipakai ulang, tidak membuat folder baru
+LULUS kategori baru: hanya 1 subfolder baru; cache folder tersimpan di D1
+LULUS cache D1 hilang: folder yang sudah ada di Drive ditemukan ulang, tidak digandakan
+LULUS folder dihapus orang di Drive: dibuat ulang otomatis, unggahan tetap berhasil
+LULUS unggahan uploader: tersimpan di Drive dan berklasifikasi INTERNAL (tidak otomatis publik)
+LULUS dokumen kepegawaian: folder per kategori, nama pegawai tidak muncul di Drive
+LULUS INTERNAL: anonim dan uploader (termasuk pemilik) ditolak 404
+LULUS hapus/ubah/ganti/status penyimpanan: uploader 403, anonim 401
+LULUS permintaan tanpa izin tidak menghasilkan SATU PUN panggilan ke Google Drive
+LULUS CSRF berlaku pada penggantian berkas
+LULUS kepegawaian tidak bisa dipublikasikan dan tidak muncul di daftar publik
+LULUS kepegawaian publik juga ditolak oleh database
+LULUS sebelum dipublikasikan: anonim 404
+LULUS PUBLIC: dipublikasikan admin, bisa diunduh anonim lewat Worker
+LULUS unduhan publik tetap memakai token server (tidak ada link publik Drive)
+LULUS dokumen INTERNAL lain tetap tertutup
+LULUS tidak ada dokumen INTERNAL yang berubah menjadi PUBLIC otomatis
+LULUS tidak ada panggilan permissions (tidak ada link publik) selama seluruh skenario
+LULUS hapus: dipindah ke sampah Drive, ditutup dari publik, tidak bisa diunduh lagi
+LULUS hapus: kegagalan memindahkan ke sampah Drive tidak membuat dokumen tetap bisa diakses
+LULUS ganti: berkas baru di folder yang sama, berkas lama dipindah ke sampah
+LULUS ganti: metadata berkas diperbarui; judul, nomor, kategori, klasifikasi PUBLIC tidak berubah
+LULUS ganti: unduhan publik menyajikan isi baru; status pengajuan tetap
+LULUS ganti dokumen INTERNAL: tetap INTERNAL
+LULUS ganti dengan berkas tidak valid/terlalu besar: ditolak, berkas lama utuh, tak ada unggahan ke Drive
+LULUS ganti: dokumen terhapus/tidak ada 404; bukan multipart 415
+LULUS ganti saat Drive sibuk: 503, berkas lama tetap utuh
+LULUS ganti bersamaan: konflik terdeteksi (409) dan berkas baru yang yatim dibersihkan
+LULUS dokumen lama: unduh menjawab 410 yang jelas (admin dan publik), tanpa error runtime dan tanpa panggilan ke Google
+LULUS dokumen lama dipulihkan lewat ganti berkas: pindah ke Drive, klasifikasi tidak berubah
+LULUS access token di-cache: 1 kali refresh untuk banyak operasi
+LULUS refresh hanya ke endpoint token Google
+LULUS token kedaluwarsa (lewat expires_in): di-refresh otomatis
+LULUS token dicabut di tengah jalan (401 dari Drive): refresh sekali lalu permintaan diulang dan berhasil
+LULUS refresh token dicabut/kedaluwarsa (invalid_grant): 503 dengan pesan aman, tanpa kebocoran rahasia
+LULUS unggah saat token ditolak: 503, tidak ada baris D1, tidak ada penyimpanan alternatif
+LULUS gangguan Drive tidak mengganggu login, daftar dokumen, dashboard, dan halaman publik
+LULUS 5 unduhan bersamaan dengan token kedaluwarsa: hanya 1 refresh
+LULUS 429 sementara: diulang dengan backoff, hasil 1 berkas (tanpa duplikat)
+LULUS 403 userRateLimitExceeded diperlakukan sebagai batas laju dan diulang
+LULUS 429 terus-menerus: 503 "sibuk", berhenti setelah 3 percobaan, tidak ada baris D1
+LULUS kuota penuh: 507 dengan pesan jelas, tidak ada data setengah jadi
+LULUS 5xx saat unggah: 502 dan TIDAK diulang (mencegah berkas ganda)
+LULUS jaringan putus saat unggah: 503, tanpa pengulangan, tanpa baris D1
+LULUS pencarian folder (idempoten) yang gagal 5xx diulang dan berhasil
+LULUS Drive melaporkan ukuran berbeda: ditolak 502, berkas dibersihkan
+LULUS D1 gagal setelah Drive berhasil: berkas Drive dipindah ke sampah (tidak yatim)
+LULUS unduh 5xx sementara: diulang dan berhasil
+LULUS unduh 5xx terus-menerus: 502 dengan pesan aman
+LULUS unduh saat jaringan putus: 503
+LULUS berkas dihapus manual dari Drive: 404 "Berkas hilang" (bukan 500)
+LULUS izin Drive kurang: 503 pesan aman
+LULUS laporan admin: 1 dokumen di Drive, 3 dokumen lama yang belum ada di Drive (dokumen terhapus tidak dihitung)
+LULUS laporan memuat id, judul, kategori, nama berkas, ukuran, key; tidak mengklaim dokumen lama sudah di Drive
+LULUS laporan: hanya admin (403/401), hanya GET (405)
+LULUS ?check=1: menguji kredensial dengan satu refresh token ke Google
+LULUS ?check=1 dengan token ditolak: "gagal" tanpa membocorkan rahasia
+LULUS dokumen lama: otorisasi tetap berlaku (INTERNAL/kepegawaian 404 bagi yang tak berhak), 410 bagi yang berhak
+LULUS metadata dokumen lama tetap tampil di daftar, pencarian, dan daftar publik
+LULUS metadata dokumen lama tetap bisa diedit tanpa R2
+LULUS dokumen BARU tetap bisa diunduh walau seluruh arsip lama tidak tersedia
+LULUS unggahan baru tetap berjalan normal di samping dokumen lama yang belum pulih
+LULUS tidak ada metadata dokumen lama yang terhapus atau diubah otomatis (4 baris, status r2 tetap sampai dipulihkan)
+LULUS hapus dokumen lama: soft delete tanpa memanggil Drive (tidak ada ID Drive)
+LULUS ganti berkas pada dokumen terhapus: 404
+LULUS pemulihan dengan berkas tak valid ditolak; dokumen tetap tercatat belum pulih
+LULUS pemulihan: dokumen pindah ke Drive, klasifikasi PUBLIC tetap, laporan berkurang jadi 2, unduhan publik berfungsi
+LULUS pemulihan tidak membuat tautan/izin Drive
+LULUS restore-legacy --dry-run: melaporkan tanpa mengubah apa pun
+LULUS restore-legacy: dokumen yang berkasnya ada dan ukurannya cocok dipulihkan ke Drive
+LULUS restore-legacy: ukuran berbeda, berkas hilang, dan key berbahaya (../) dilewati dan dilaporkan, tidak setengah pulih
+LULUS restore-legacy: berkas isi palsu ditolak validator server dan dilaporkan gagal
+LULUS restore-legacy: aman diulang (dokumen yang sudah pulih tidak diproses lagi)
+LULUS restore-legacy: login gagal, konfigurasi kosong, folder tidak ada ditangani
+LULUS restore-legacy: kata sandi tidak muncul di keluaran
+LULUS drive-auth: URL otorisasi memakai scope minimum drive.file, offline, PKCE S256
+LULUS drive-auth: penukaran kode memakai code_verifier dan menghasilkan refresh token
+LULUS drive-auth: scope lebih luas dari drive.file ditandai
+LULUS drive-auth: tanpa refresh token dan kode ditolak ditangani dengan petunjuk
+LULUS drive-auth: alur loopback lengkap menghasilkan token dan petunjuk wrangler pages secret put
+LULUS drive-auth: state tidak cocok (CSRF) ditolak
+LULUS drive-auth: pengguna menolak izin ditangani
+LULUS drive-auth: tanpa client id/secret ditolak
+LULUS tidak ada referensi Supabase di kode, konfigurasi, atau SQL
+LULUS frontend tidak memuat kredensial, endpoint Google, atau ID Drive
+LULUS tidak ada kredensial Google yang tertanam di kode/konfigurasi
+LULUS wrangler.toml tidak memuat nilai rahasia (hanya catatan nama; Secrets diisi lewat wrangler pages secret put)
+LULUS wrangler.toml: binding R2 "FILES" dan bucket "smara-arsip" sudah dihapus
+LULUS kode produksi (public/, scripts/): tidak ada env.FILES, FILES, R2Bucket, smara-arsip, atau STORAGE_BACKEND
+LULUS Worker: tidak ada logika/cabang "r2" (kata R2 hanya di teks pesan untuk pengguna)
+LULUS migrasi: label "r2" hanya sebagai nilai status dokumen lama (data tidak dihapus); tidak ada referensi bucket
+LULUS skrip migrasi yang membutuhkan R2 sudah dihapus (diganti restore-legacy.mjs yang tidak butuh binding R2)
+LULUS README/panduan setup tidak lagi menyuruh membuat bucket R2, menambah binding R2, atau memakai STORAGE_BACKEND
+LULUS CSP: browser tetap hanya boleh berhubungan dengan situs sendiri (Drive hanya diakses Worker)
+LULUS kode Worker tidak membuat izin/tautan bagikan di Drive (regex diuji dapat mendeteksi)
+LULUS identitas sekolah dan logo tidak berubah
+LULUS SELURUH respons HTTP, header, dan log selama semua tes tidak memuat Client ID/Secret/Refresh Token (419 keluaran diperiksa)
+LULUS access token tidak pernah muncul di respons maupun log
+124 uji Google Drive lulus

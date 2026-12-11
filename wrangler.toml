@@ -1,0 +1,12 @@
+name="smara-digital-office"
+pages_build_output_dir="public"
+compatibility_date="2026-12-01"
+[vars]
+MAX_MB="10"
+ALLOWED_TYPES="pdf,docx,xlsx,jpg,png"
+[[d1_databases]]
+binding="DB"
+database_name="smara"
+database_id="8995f875-7970-4f5b-be4f-77bc1aa5fba7"
+migrations_dir="migrations"
+# Penyimpanan dokumen: Google Drive. Secret (jangan tulis di sini): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN. Lihat GOOGLE-DRIVE-SETUP.md

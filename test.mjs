@@ -1,0 +1,68 @@
+import {DatabaseSync} from 'node:sqlite';import fs from 'fs';import assert from 'assert';import w,{hashPass} from './public/_worker.js';import {fakeGoogle,GOOGLE_ENV} from './tests/fake-google.mjs';
+const s=new DatabaseSync(':memory:');for(const m of['0001_init','0002_drive_storage','0003_drive_only'])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
+const DB={prepare:q=>({bind:(...a)=>({first:async()=>s.prepare(q).get(...a)||null,all:async()=>({results:s.prepare(q).all(...a)}),run:async()=>({meta:{last_row_id:Number(s.prepare(q).run(...a).lastInsertRowid)}})})})};
+DB.batch=async a=>{s.exec('BEGIN');try{const o=[];for(const x of a)o.push(await x.run());s.exec('COMMIT');return o}catch(e){s.exec('ROLLBACK');throw e}};
+const F=fakeGoogle();globalThis.fetch=F.fetch;const env={DB,MAX_MB:'1',...GOOGLE_ENV};   // V4.2-Drive: Google Drive tiruan, tanpa binding R2
+const call=async(p,m='GET',c='',body)=>{const form=body instanceof FormData;return w.fetch(new Request('https://x/api/'+p,{method:m,headers:{Origin:'https://x','X-Smara':'1',Cookie:c},body:form||!body?body:JSON.stringify(body)}),env)};
+const login=async(u,p)=>(await call('login','POST','',{username:u,password:p})).headers.get('Set-Cookie')?.split(';')[0];
+s.prepare("INSERT INTO users(username,name,pass,role)VALUES('tu','TU Dummy',?,'admin')").run(await hashPass('sandi-dummy-123'));
+let n=0;const ok=(c,t)=>{assert(c,t);n++;console.log('LULUS',t)};
+ok(!await login('tu','salah'),'sandi salah ditolak');
+const A=await login('tu','sandi-dummy-123');ok(A,'login admin');
+await call('users','POST',A,{username:'guru',name:'Guru Dummy',password:'sandi-dummy-456',spaces:'masuk'});
+const G=await login('guru','sandi-dummy-456');
+const up=(c,cat,content='%PDF-dummy',extra={})=>{const f=new FormData();Object.entries({category:cat,title:'Uji '+cat,...extra}).forEach(([k,v])=>f.set(k,v));f.set('file',new File([content],'uji.pdf'));return call('docs','POST',c,f)};
+ok((await up(A,'masuk')).status===201,'unggah admin');
+ok((await up(G,'masuk')).status===201,'unggah guru sesuai izin');
+ok((await up(G,'keluar')).status===403,'guru ditolak di ruang lain');
+ok((await up(A,'masuk','bukan pdf')).status===415,'isi berkas palsu ditolak');
+ok((await up(A,'masuk','%PDF'+'x'.repeat(2e6))).status===413,'berkas terlalu besar ditolak');
+ok((await call('file/1')).status===404,'internal tertutup untuk publik');
+ok((await call('file/2','GET',G)).status===404,'guru tidak bisa membaca arsip');
+ok((await (await call('docs','GET',G)).json()).length===1,'guru hanya melihat kiriman sendiri');
+ok((await call('docs/1','DELETE',G)).status===403,'guru tidak bisa menghapus');
+await call('docs/1','PATCH',A,{public:true});
+ok((await call('file/1?lihat')).headers.get('Content-Disposition').startsWith('inline'),'publik bisa pratinjau PDF');
+ok((await (await call('docs?q=Uji','GET',A)).json()).length===2,'pencarian');
+await call('employees','POST',A,{name:'Pegawai Dummy',position:'Guru',kind:'guru'});
+await up(A,'cpns','%PDF-x',{employee_id:1});
+ok((await call('docs/3','PATCH',A,{public:true})).status===400&&(await call('file/3','GET',G)).status===404,'kepegawaian terlindungi');
+await call('subjects','POST',A,{name:'Mapel Dummy'});
+ok((await up(A,'rpp','%PDF-x',{class:'X',subject_id:1})).status===201,'perangkat pembelajaran');
+await call('docs/1','DELETE',A);ok((await call('file/1')).status===404,'soft delete');
+await call('users/2','PATCH',A,{active:false});ok((await call('me','GET',G)).status===401,'akun nonaktif');
+await call('logout','POST',A);ok((await call('me','GET',A)).status===401,'logout');
+const B=await login('tu','sandi-dummy-123');
+await call('subjects/1','PATCH',B,{name:'Mapel Ubah'});await call('subjects/1','DELETE',B);
+ok((await call('subjects','POST',B,{name:'Mapel Ubah'})).status===200,'CRUD mapel dan tambah ulang');
+await call('employees/1','PATCH',B,{name:'Ubah',position:'Staf',kind:'tendik'});await call('employees/1','DELETE',B);
+ok((await (await call('me','GET',B)).json()).employees.length===0,'CRUD pegawai');
+await call('users/2','PATCH',B,{active:true});await call('users/2','PATCH',B,{name:'Nama Baru'});
+const G2=await login('guru','sandi-dummy-456');ok(G2,'ubah nama tidak mengubah status akun');
+for(const x of['users','logs','stats'])ok((await call(x,'GET',G2)).status===403,'guru ditolak: '+x);
+const size=F.live(x=>!x.folder&&!x.trashed).length,put=DB.batch;DB.batch=async()=>{throw Error('simulasi')};console.error=()=>{};
+ok((await up(B,'masuk')).status===500&&F.live(x=>!x.folder&&!x.trashed).length===size,'gagal database tidak menyisakan berkas');DB.batch=put;
+F.inject.push({match:/POST www.googleapis.com\/upload/,status:500,times:9});ok((await up(B,'masuk')).status===502,'gagal Drive ditangani');F.inject.length=0;
+ok((await call('file/2','GET',B)).headers.get('Content-Disposition').startsWith('attachment'),'unduh');
+// regresi: render setiap halaman dengan DOM tiruan
+const vm=await import('vm');
+const C=await login('tu','sandi-dummy-123'),els={};
+const el=()=>({innerHTML:'',textContent:'',value:'',dataset:{},prepend(){},classList:{},elements:{file:{parentNode:{classList:{}}}}});
+const ctx={document:{querySelector:q=>els[q]??=el(),querySelectorAll:()=>[],createElement:el,title:''},location:{hash:''},addEventListener(){},setTimeout,clearTimeout,URLSearchParams,
+ fetch:(u,o)=>call(u.slice(5),o.method,C,o.body&&JSON.parse(o.body))};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/config.js','utf8')+fs.readFileSync('public/app.js','utf8'),ctx);
+for(const h of['dash','subjects','employees','users','logs','masuk','keluar','penting','belajar','pegawai']){
+ for(const k in els)els[k].innerHTML='';ctx.location.hash='#admin/'+h;await ctx.route();
+ ok(els['#s']?.innerHTML.includes('<h1>')&&!els['#m'].innerHTML.includes('gagal dimuat'),'halaman admin: '+h);}
+const cfg=fs.readFileSync('public/config.js','utf8').replace(/nama:'[^']*'/,"nama:'Sekolah <Uji>'");
+for(const k in els)delete els[k];ctx.location.hash='#profil';
+const c2=vm.createContext({...ctx,document:{...ctx.document}});vm.runInContext(cfg+fs.readFileSync('public/app.js','utf8'),c2);await c2.route();
+ok(els['#nama'].textContent==='Sekolah <Uji>'&&c2.document.title.endsWith('Sekolah <Uji>')&&els['meta[name=description]'].content.endsWith('<Uji>'),'identitas: header dan metadata');
+ok(els.footer.innerHTML.includes('Sekolah &#60;Uji&#62;')&&els['#m'].innerHTML.includes('Sekolah &#60;Uji&#62;'),'identitas: footer dan profil, tanpa XSS');
+ok(!/Marabahan/.test(fs.readFileSync('public/index.html','utf8')+fs.readFileSync('public/app.js','utf8')),'identitas tidak ditulis tetap');
+const D=await login('tu','sandi-dummy-123');
+ok((await call('users/1','PATCH',D,{name:'TU Baru'})).status===200&&(await call('me','GET',D)).status===200,'admin ubah nama sendiri tanpa keluar');
+ok((await call('users/1','PATCH',D,{active:false})).status===400,'admin tidak bisa menonaktifkan diri');
+let last;for(let i=0;i<15;i++)last=await login('tu','sandi-dummy-123');
+ok(last,'login berhasil tidak menghabiskan batas percobaan');
+console.log(n,'uji lulus');
