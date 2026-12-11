@@ -1,0 +1,251 @@
+onst fs = require('fs');
+const crypto = require('crypto');
+ 
+const sql = fs.readFileSync('admin.sql', 'utf8');
+const match = sql.match(/VALUES\('admin','Admin TU','([^']+)','admin'\)/);
+
+if (!match) {
+  console.log('SQL TIDAK TERBACA');
+  process.exit(1);
+}
+
+const parts = match[1].split('$');
+if (parts.length !== 4) {
+  console.log('FORMAT HASH TIDAK VALID');
+  process.exit(1}
+
+const [, iterations, salt, expected] = parts;
+
+const readline = require('readline');
+const rl = readline.createInterface({
+  input: processcd ~/smara-deploy
+
+cat > cek-admin.cjs <<'EOF'
+const fs = require('fs');
+const crypto = require('crypto');
+
+const sql = fs.readFileSync('admin.sql', 'utf8');
+const match = sql.match(/VALUES\('admin','Admin TU','([^']+)','admin'\)/);
+
+if (!match) {
+  console.log('SQL TIDAK TERBACA');
+  process.exit(1);
+}
+
+const parts = match[1].split('$');
+
+if (parts.length !== 4) {
+  console.log('FORMAT HASH TIDAK VALID');
+  process.exit(1);
+}
+
+const [, iterations, salt, expected] = parts;
+
+if (!process.stdin.isTTY) {
+  console.log('Terminal interaktif diperlukan');
+  process.exit(1);
+}
+
+process.stdout.write('Masukkan password admin: ');
+
+process.stdin.setRawMode(true);
+process.stdin.resume();
+
+let password = '';
+let finished = false;
+
+process.stdin.on('data', key => {
+  if (key[0] === 3) process.exit();
+
+  if (key[0] === 13 || key[0] === 10) {
+    if (finished) return;
+    finished = true;
+    process.stdin.setRawMode(false);
+    process.stdin.pause();
+    console.log();
+
+    crypto.pbkdf2(
+      password,
+      Buffer.from(salt, 'hex'),
+      Number(iterations),
+      32,
+      'sha256',
+      (err, result) => {
+        password = '';
+        if (err) console.log('GAGAL MEMERIKSA');
+        else console.log(
+          result.toString('hex') === expected
+            ? 'PASSWORD COcd ~/smara-deploy
+
+cat > cek-admin.cjs <<'EOF'
+const fs = require('fs');
+const crypto = require('crypto');
+
+const sql = fs.readFileSync('admin.sql', 'utf8');
+const match = sql.match(/VALUES\('admin','Admin TU','([^']+)','admin'\)/);
+
+if (!match) {
+  console.log('SQL TIDAK TERBACA');
+  process.exit(1);
+}
+
+const parts = match[1].split('$');
+
+if (parts.length !== 4) {
+  console.log('FORMAT HASH TIDAK VALID');
+  process.exit(1);
+}
+
+const [, iterations, salt, expected] = parts;
+
+if (!process.stdin.isTTY) {
+  console.log('Terminal interaktif diperlukan');
+  process.exit(1);
+}
+
+process.stdout.write('Masukkan password admin: ');
+
+process.stdin.setRawMode(true);
+process.stdin.resume();
+
+let password = '';
+let finished = false;
+
+process.stdin.on('data', key => {
+  if (key[0] === 3) process.exit();
+
+  if (key[0] === 13 || key[0] === 10) {
+    if (finished) return;
+    finished = true;
+    process.stdin.setRawMode(false);
+    process.stdin.pause();
+    console.log();
+
+    crypto.pbkdf2(
+      password,
+      Buffer.from(salt, 'hex'),
+      Number(iterations),
+      32,
+      'sha256',
+      (err, result) => {
+        password = '';
+        if (err) console.log('GAGAL MEMERIKSA');
+        else console.log(
+          result.toString('hex') === expected
+            ? 'PASSWORD COCOK'
+            : 'PASSWORD TIDAK COCOK'
+        );
+      }
+    );
+  } else if (key[0] === 127 || key[0] === 8) {
+    password = password.slice(0, -1);
+  } else {
+    password += key.toString();
+  }
+});
+EOF
+
+node --check cek-admin.cjsCOK'
+            : 'PASSWORD TIDAK COCOK'
+        );cd ~/smara-deploy
+
+cat > cek-admin.cjs <<'EOF'
+const fs = require('fs');
+const crypto = require('crypto');
+
+const sql = fs.readFileSync('admin.sql', 'utf8');
+const match = sql.match(/VALUES\('admin','Admin TU','([^']+)','admin'\)/);
+
+if (!match) {
+  console.log('SQL TIDAK TERBACA');
+  process.exit(1);
+}
+
+const parts = match[1].split('$');
+
+if (parts.length !== 4) {
+  console.log('FORMAT HASH TIDAK VALID');
+  process.exit(1);
+}
+
+const [, iterations, salt, expected] = parts;
+
+if (!process.stdin.isTTY) {
+  console.log('Terminal interaktif diperlukan');
+  process.exit(1);
+}
+
+process.stdout.write('Masukkan password admin: ');
+
+process.stdin.setRawMode(true);
+process.stdin.resume();
+
+let password = '';
+let finished = false;
+
+process.stdin.on('data', key => {
+  if (key[0] === 3) process.exit();
+
+  if (key[0] === 13 || key[0] === 10) {
+    if (finished) return;
+    finished = true;
+    process.stdin.setRawMode(false);
+    process.stdin.pause();
+    console.log();
+
+    crypto.pbkdf2(
+      password,
+      Buffer.from(salt, 'hex'),
+      Number(iterations),
+      32,
+      'sha256',
+      (err, result) => {
+        password = '';
+        if (err) console.log('GAGAL MEMERIKSA');
+        else console.log(
+          result.toString('hex') === expected
+            ? 'PASSWORD COCOK'
+            : 'PASSWORD TIDAK COCOK'
+        );
+      }
+    );
+  } else if (key[0] === 127 || key[0] === 8) {
+    password = password.slice(0, -1);
+  } else {
+    password += key.toString();
+  }
+});
+EOF
+
+node --check cek-admin.cjs	
+
+
+
+cjsocjsoocjsooo0
+      }
+    );
+  } else if (key[0] === 127 || key[0] === 8) {
+    password = password.slice(0, -1);
+  } else {
+    password += key.toString();
+  }
+});
+EOF
+
+node --check cek-admin.cjs.stdin,
+  output: process.stdout,
+  terminal: true
+});
+
+rl.question('Masukkan password admin: ', password => {
+  rl.close();
+  crypto.pbkdf2(password, Buffer.from(salt, 'hex'),
+    Number(iterations), 32, 'sha256', (err, result) => {
+      if (err) console.log('GAGAL MEMERIKSA');
+      else console.log(
+        result.toString('hex') === expected
+          ? 'PASSWORD COCOK'
+          : 'PASSWORD TIDAK COCOK'
+      );
+    });
+});

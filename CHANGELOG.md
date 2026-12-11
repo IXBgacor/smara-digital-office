@@ -1,5 +1,18 @@
 # Changelog
 
+## V5 UI/UX redesign (preview, di atas V5)
+Backend (`public/_worker.js`), migrasi, `wrangler.toml`, autentikasi, otorisasi, dan integrasi Google Drive **tidak diubah**.
+
+**Tampilan**
+- `public/style.css` ditulis ulang: token desain (navy, putih, biru muda, emas secukupnya), kartu berbayang tipis, hierarki judul dengan garis emas, sidebar kartu menempel di desktop dan panel buka-tutup di HP, tabel (tabel di desktop, kartu di HP, kartu dua kolom di tablet/laptop kecil untuk tabel ≥5 kolom), formulir dengan panah dropdown CSS, lencana status dengan titik, dialog dan toast seragam.
+- Perbaikan: tombol "Menu" di header menjadi tidak terbaca saat hover; kolom tabel arsip terpotong per huruf pada lebar menengah; tile dasbor tidak sejajar bila deskripsi berbeda panjang; batas kolom isian di bawah kontras 3:1.
+
+**Animasi** (hanya `transform`/`opacity`, mati total pada `prefers-reduced-motion`)
+- Transisi halaman dan stagger kartu/baris/daftar hanya saat berpindah halaman (kelas `.enter`), tidak saat mengetik di kolom cari.
+- Hover/press tombol dan kartu (hover hanya pada perangkat yang mendukung hover), dropdown nav dan sidebar HP, ikon menu berubah menjadi X, dialog buka-tutup, toast dengan penghitung waktu, penanda memuat di tepi header, kerangka pemuatan, spinner pada tombol yang sedang memproses.
+
+**Berkas**: `public/style.css` (ditulis ulang), `public/app.js` (pengait presentasi: toast, kelas `.enter`/`busy`, kerangka, pembungkus `.auth`; logika bisnis tidak berubah), `public/index.html` tidak berubah, `scripts/preview.mjs` dan `PREVIEW.md` (baru), `test-ui.mjs` (tes baru ditambahkan, tes lama utuh), `package.json` (skrip `preview`, `check`), `README.md`, `TEST-RESULTS.txt`.
+
 ## V5 (dari V4.2)
 Tidak ada migrasi database baru. Migrasi 0001–0003 tidak diubah.
 

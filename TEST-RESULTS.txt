@@ -1,14 +1,3 @@
-SMARA Digital Office V5 — hasil pengujian AKTUAL (dijalankan 11 Des 2026, Node v22.23.5)
-Catatan: seluruh tes memakai D1 dan Google Drive TIRUAN pada mesin lokal. Tidak ada pengujian terhadap Google Drive sungguhan, Cloudflare, atau production.
-
-
-> test
-> npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs && node test-ui.mjs
-
-
-> check
-> node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js && node --check test-ui.mjs
-
 LULUS sandi salah ditolak
 LULUS login admin
 LULUS unggah admin
@@ -417,6 +406,26 @@ LULUS profil: visi, 8 misi, dan sumber resmi terisi
 LULUS config: tidak ada placeholder, tidak ada email yang tidak terverifikasi
 LULUS aset visual: hanya logo.png (tanpa foto resmi)
 LULUS tautan eksternal: hanya http(s) dan rel=noopener
-12 uji frontend lulus
+LULUS kontras: semua pasangan teks/latar pada token desain ≥ 4,5:1 (WCAG AA)
+LULUS kontras: batas kolom isian ≥ 3:1 terhadap latar putih (WCAG 1.4.11)
+LULUS animasi ringan: semua @keyframes hanya mengubah opacity/transform (tanpa layout thrash)
+LULUS transisi halaman dan stagger kartu: hanya saat berpindah halaman (kelas .enter), bukan saat mengetik/menyegarkan data
+LULUS CSS: tanpa "transition: all"; !important hanya di blok reduced-motion
+LULUS dialog/modal: animasi buka-tutup (progressive enhancement)
+LULUS toast beranimasi dan tetap berupa live region
+LULUS keadaan memuat: kerangka (skeleton) dan penanda sedang memuat
+LULUS CSS: tanpa url()/data:/@import (aman dengan CSP img-src self)
+LULUS dropdown nav dan sidebar HP: transisi, tersembunyi dari urutan tab saat tertutup
+LULUS fungsi lama tetap: login, logout, sesi (me) masih dipanggil lewat api()
+LULUS fungsi lama tetap: seluruh pemanggilan API V5 (publik, statistik, riwayat, pengguna, penyimpanan, dokumen, unggah XHR) masih ada
+24 uji frontend lulus
 
-Render manual Chromium (API ditiru): 9 halaman x (HP 360px, desktop 1280px): overflow horizontal = tidak ada; galat konsol/JS = tidak ada.
+--- Uji browser manual redesain UI/UX (Chromium + Playwright, server preview lokal dengan data demo) ---
+Viewport 360x740, 390x844, 768x1024, 1366x768; 72 tampilan halaman (publik: beranda, profil, dokumen publik, masuk; admin: 12 halaman + formulir unggah terbuka; guru: ringkasan).
+Overflow horizontal: tidak ada (0 dari 72).
+Kontras teks (rasio terhitung pada DOM sungguhan, AA 4,5:1 / 3:1 teks besar): 0 pelanggaran; modal juga diperiksa.
+Navigasi HP: dropdown buka/tutup (visibility), sidebar pengelola buka/tutup, modal tetap di dalam viewport dan tertutup dengan Esc, toast muncul setelah simpan, pencarian dokumen publik menyaring benar.
+Otorisasi (peran guru): menu hanya Ringkasan, Surat Masuk, Administrasi Pembelajaran; membuka #admin/pegawai dan #admin/users dialihkan ke Ringkasan.
+Animasi: stagger terukur (delay 0,04s per langkah), tidak ada animasi ulang saat mengetik di kolom cari, semua @keyframes hanya opacity/transform, dengan prefers-reduced-motion: reduce semua animasi/transisi = none dan konten tetap terlihat penuh.
+Galat konsol: tidak ada galat JS. Dua pesan jaringan yang muncul di lingkungan uji ini: (1) Google Fonts diblokir jaringan sandbox, (2) 401 dari /api/me saat membuka #admin sebelum masuk (perilaku V5 asli).
+Belum diverifikasi: tampilan dengan font Google sungguhan (font cadangan dipakai), Safari/iOS dan Firefox (hanya Chromium), perangkat Android fisik, Cloudflare Pages/D1/Google Drive sungguhan.

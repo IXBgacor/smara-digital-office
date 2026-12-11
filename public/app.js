@@ -1,7 +1,8 @@
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s),m=$('#m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
-let sayT;const say=t=>{const n=$('#n');n.textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>n.textContent='',4500)};
+const ui=(e,c,on)=>e?.classList?.toggle?.(c,on);   // kelas presentasi (animasi); aman bila elemen tidak mendukung
+let sayT,sayC;const say=t=>{const n=$('#n');clearTimeout(sayT);clearTimeout(sayC);ui(n,'show',false);n.textContent=t;if(t){void n.offsetWidth;ui(n,'show',true)}sayT=setTimeout(()=>{ui(n,'show',false);sayC=setTimeout(()=>n.textContent='',320)},4500)};
 async function api(p,method='GET',b){const r=await fetch('/api/'+p,{method,headers:{'X-Smara':'1'},body:b&&JSON.stringify(b)}).catch(()=>{say('Koneksi terputus. Periksa jaringan lalu coba lagi.');throw 0}),d=await r.json();if(!r.ok){say(d.error);if(r.status===401&&p!=='me'&&p!=='login')route();throw d}return d}
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC={dash:'M4 11l8-7 8 7v9H4z',masuk:'M12 3v12m-5-5 5 5 5-5M4 20h16',keluar:'M12 15V3M7 8l5-5 5 5M4 20h16',penting:'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z',belajar:'M4 5h7v15H4zM13 5h7v15h-7z',pegawai:'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-8 15-8 16 0',subjects:'M5 4h14v16H5zM9 8h6',employees:'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-8 15-8 16 0',users:'M7 11h10v10H7zM9 11V7a3 3 0 016 0v4',logs:'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2',storage:'M4 7c0-3 16-3 16 0v10c0 3-16 3-16 0zM4 12c0 3 16 3 16 0',profil:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',publik:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
@@ -25,10 +26,11 @@ function identity(){const S=SEKOLAH,n=S.nama,w=safeUrl(S.website);$('#nama').tex
  $('footer').innerHTML=`<div><b>${esc(n)}</b><span>SMARA Digital Office, portal dokumen dan administrasi sekolah.</span>${S.alamat?`<span>${esc(addr(S))}</span>`:''}${S.telepon?`<span>Telepon ${esc(S.telepon)}</span>`:''}<span><a href="#profil">Profil sekolah</a>${w?` <a href="${esc(w)}" target="_blank" rel="noopener noreferrer">Situs resmi sekolah</a>`:''}</span></div>`;
  document.title='SMARA Digital Office, '+n;$('meta[name=description]').content='Portal dokumen dan arsip administrasi '+n;
  if(S.logo){const i=document.createElement('img');i.src=S.logo;i.alt='Logo '+n;noBroken(i);$('.brand').prepend(i)}}
-identity();let nav=0;
-async function route(){if(!m.innerHTML)m.innerHTML='<div class="skel"></div>';const n=++nav;
+const SKEL='<div class="skels" aria-hidden="true"><div class="skel w"></div><div class="skel"></div><div class="skel"></div></div>';
+identity();let nav=0,fresh=true,enterT;   // fresh: berpindah halaman (animasi masuk); false: penyegaran data setelah simpan
+async function route(){const go=fresh;fresh=false;clearTimeout(enterT);ui(m,'enter',go);ui(document.documentElement,'busy',true);if(!m.innerHTML)m.innerHTML=SKEL;const n=++nav;
  const cur=(location.hash.slice(1).split('/')[0]||'beranda');all('#mainnav a').forEach(a=>{const h=a.getAttribute('href').slice(1);if(h===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- try{await page();noBroken($('.plate img'))}catch{if(n!==nav)return;m.innerHTML='<p class="empty">Halaman gagal dimuat. <button type="button" id="again">Coba lagi</button></p>';$('#again').onclick=route}}
+ try{await page();noBroken($('.plate img'))}catch{if(n!==nav)return;m.innerHTML='<p class="empty">Halaman gagal dimuat. <button type="button" id="again">Coba lagi</button></p>';$('#again').onclick=()=>{fresh=true;route()}}finally{if(n===nav){ui(document.documentElement,'busy',false);enterT=setTimeout(()=>ui(m,'enter',false),1200)}}}
 function profil(S){
  const rows=[['Nama',S.nama],['NPSN',S.npsn],['Jenjang dan status',[S.jenjang,S.status].filter(Boolean).join(', ')],['Alamat',addr(S)],['Telepon',S.telepon],['Situs resmi',safeUrl(S.website)?`<a href="${esc(S.website)}" target="_blank" rel="noopener noreferrer">${esc(S.website)}</a>`:'']].filter(r=>r[1]);
  const misi=Array.isArray(S.misi)?S.misi:(S.misi?[S.misi]:[]);
@@ -47,14 +49,14 @@ async function page(){const[h='beranda',a,b]=location.hash.slice(1).split('/'),S
  else m.innerHTML=home(S)}
 async function publik(){const n=nav,l=await api('public');if(n!==nav)return;m.innerHTML=`<h1>Dokumen publik</h1><p>Dokumen resmi yang telah disetujui untuk umum.</p><div class="row"><label>Cari judul<input id="q" type="search" placeholder="Ketik judul dokumen"></label>${field(['k','Kategori',[['','Semua'],...[...new Set(l.map(d=>d.category))].map(x=>[x,x])]])}</div><div id="r"></div>`;
  const draw=()=>$('#r').innerHTML=table(['Judul','Kategori','Tanggal','Aksi'],l.filter(d=>d.title.toLowerCase().includes($('#q').value.toLowerCase())&&(!$('[name=k]').value||d.category===$('[name=k]').value)).map(d=>[`<b>${esc(d.title)}</b>`,esc(d.category),esc(d.date),links(d)]));$('#q').oninput=$('[name=k]').onchange=draw;draw()}
-function login(){m.innerHTML=`<h1>Masuk pengelola</h1><form class="login">${field(['username','Nama pengguna'])}${field(['password','Kata sandi','password'])}<button class="pri">Masuk</button></form>`;all('input').forEach(i=>i.required=true);
- $('form').onsubmit=async e=>{e.preventDefault();const x=e.submitter;x.disabled=true;x.textContent='Memeriksa…';try{await api('login','POST',data(e.target));route()}catch{x.disabled=false;x.textContent='Masuk'}}}
+function login(){m.innerHTML=`<div class="auth"><h1>Masuk pengelola</h1><form class="login">${field(['username','Nama pengguna'])}${field(['password','Kata sandi','password'])}<button class="pri">Masuk</button></form></div>`;all('input').forEach(i=>i.required=true);
+ $('form').onsubmit=async e=>{e.preventDefault();const x=e.submitter;x.disabled=true;x.textContent='Memeriksa…';try{await api('login','POST',data(e.target));fresh=true;route()}catch{x.disabled=false;x.textContent='Masuk'}}}
 const crumb=t=>`<nav class="crumb" aria-label="Jejak halaman"><a href="#admin">Ringkasan</a> / ${t}</nav>`;
 async function admin(v,arg){const adm=me.user.role==='admin',spaces=Object.keys(SP).filter(s=>adm||(s!=='pegawai'&&me.user.spaces.split(',').includes(s)));
  const groups=[['',[['dash','Ringkasan']]],['Arsip',spaces.map(s=>[s,SP[s]])],...(adm?[['Pengelolaan',[['subjects','Mata pelajaran'],['employees','Pegawai'],['users','Pengguna'],['logs','Riwayat'],['storage','Penyimpanan']]]]:[])];
  const flat=groups.flatMap(g=>g[1]);if(!flat.some(n=>n[0]===v))v='dash';
  m.innerHTML=`<div class="userbar"><span>Masuk sebagai <b>${esc(me.user.name)}</b> (${esc(me.user.role)})</span><button type="button" id="out" class="sm">Keluar</button></div><button type="button" id="menu" aria-expanded="false" aria-controls="side">Menu pengelola</button><div class="shell"><nav class="side" id="side" aria-label="Menu pengelola">${groups.map(([t,l])=>(t&&l.length?`<h2>${t}</h2>`:'')+l.map(([k,x])=>`<a href="#admin/${k}"${k===v?' aria-current="page"':''}>${svg(IC[k])}${x}</a>`).join('')).join('')}</nav><section id="s"></section></div>`;
- $('#menu').onclick=e=>e.currentTarget.setAttribute('aria-expanded',$('#side').classList.toggle('open'));$('#out').onclick=async()=>{await api('logout','POST');route()};const s=$('#s');
+ $('#menu').onclick=e=>e.currentTarget.setAttribute('aria-expanded',$('#side').classList.toggle('open'));$('#out').onclick=async()=>{await api('logout','POST');fresh=true;route()};const s=$('#s');
  if(v==='dash'){let h='<h1>Ringkasan</h1>';if(adm){const[t,l]=[await api('stats'),await api('logs')];h+=`<div class="stats"><div class="stat"><strong>${t.total}</strong><span>Dokumen aktif</span></div><div class="stat gold"><strong>${t.menunggu}</strong><span>Menunggu pemeriksaan</span></div><div class="stat"><strong>${t.publik??'-'}</strong><span>Dokumen publik</span></div><div class="stat"><strong>${t.pengguna??'-'}</strong><span>Akun aktif</span></div></div>`;h+='<h2>Arsip</h2><div class="rooms">'+spaces.map(room).join('')+'</div><h2>Aktivitas terbaru</h2>'+(l.length?`<ul class="log">${l.slice(0,6).map(r=>`<li><small>${esc(r.created)} UTC</small><span><b>${esc(r.name)}</b> ${esc(r.action)} ${esc(r.target)}</span></li>`).join('')}</ul>`:'<p class="empty">Belum ada aktivitas.</p>')+'<p><a class="btn" href="#admin/storage">Periksa status penyimpanan</a></p>'}else h+='<div class="rooms">'+spaces.map(room).join('')+'</div>';s.innerHTML=h}
  else if(v==='subjects'||v==='employees'){const emp=v==='employees',l=me[v],fields=o=>emp?[['name','Nama','text',o.name],['position','Jabatan','text',o.position],['kind','Jenis pegawai',KIND,o.kind]]:[['name','Nama mata pelajaran','text',o.name]];
   s.innerHTML=`${crumb(emp?'Pegawai':'Mata pelajaran')}<h1>${emp?'Pegawai':'Mata pelajaran'}</h1><div class="row"><button type="button" class="pri" data-a="add">Tambah</button><label>Cari nama<input id="q" type="search"></label></div><div id="r"></div>`;
@@ -106,4 +108,4 @@ function archive(space,arg,adm){const s=$('#s'),cats=me.categories.filter(c=>c.s
  list()}
 for(const t of['dragover','drop'])addEventListener(t,e=>e.preventDefault());
 $('#navbtn').onclick=e=>e.currentTarget.setAttribute('aria-expanded',$('#mainnav').classList.toggle('open'));
-addEventListener('hashchange',()=>{$('#mainnav').classList.remove('open');$('#navbtn').setAttribute('aria-expanded','false');$('#side')?.classList.remove('open');route();window.scrollTo?.(0,0)});route();
+addEventListener('hashchange',()=>{fresh=true;$('#mainnav').classList.remove('open');$('#navbtn').setAttribute('aria-expanded','false');$('#side')?.classList.remove('open');route();window.scrollTo?.(0,0)});route();

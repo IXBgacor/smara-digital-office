@@ -24,7 +24,10 @@ Browser tidak pernah berhubungan dengan Google dan tidak pernah menerima kredens
 - Secrets (jangan ditulis di berkas): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`. Variabel opsional `DRIVE_ROOT_NAME`.
 
 ## Menjalankan tes
-Node.js 22.2+ (memakai `node:sqlite`). `npm test` menjalankan: pemeriksaan sintaks, `test.mjs` (43), `test-security.mjs` (218), `test-drive.mjs` (131), `test-ui.mjs` (12). Semua memakai D1 dan Google Drive **tiruan**; bukan uji terhadap layanan asli. Hasil aktual: `TEST-RESULTS.txt`.
+Node.js 22.2+ (memakai `node:sqlite`). `npm test` menjalankan: pemeriksaan sintaks, `test.mjs` (43), `test-security.mjs` (218), `test-drive.mjs` (131), `test-ui.mjs` (24). Semua memakai D1 dan Google Drive **tiruan**; bukan uji terhadap layanan asli. Hasil aktual: `TEST-RESULTS.txt`.
+
+## Preview tampilan
+`npm run preview` menjalankan versi lokal terpisah dari produksi (database dan Drive tiruan, data demo). Lihat `PREVIEW.md`.
 
 ## Dokumen lain
 `DEPLOYMENT-GUIDE.md` (deploy dari Termux, akun admin pertama) · `GOOGLE-DRIVE-SETUP.md` · `SECURITY-AUDIT.md` (temuan dan risiko tersisa) · `CHANGELOG.md` · riwayat: `CHANGELOG-DRIVE-ONLY.md`, `SECURITY-PATCH-V4.2.md`.

@@ -1,0 +1,1 @@
+UPDATE users SET pass='pbkdf2-sha256$100000$8ac970e76978e7a7347cca9044fc404e$a7c93491b9b2d59176912a8bcae1b620db627efd17d42f9357fa1a2dc3a3ccc3' WHERE username='admin' AND role='admin';
