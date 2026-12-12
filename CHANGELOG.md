@@ -1,5 +1,21 @@
 # Changelog
 
+## V6 — modul administrasi, alur publikasi, redesain lanjutan
+**Wajib sebelum memasang kode V6:** jalankan migrasi `migrations/0004_v6_modules.sql` ke D1 (aditif; tidak menghapus atau mengubah data lama). Kode V6 tetap berjalan pada database tanpa 0004 (modul baru belum aktif), tetapi fitur V6 baru lengkap setelah migrasi.
+
+**Fitur**
+- Enam modul di menu samping dan "Akses cepat": Surat (masuk/keluar), Dokumen Penting, Kurikulum (Dokumen KSP per tahun pelajaran 2023/2024–2026/2027, Data Supervisi Akademik, Data Ijazah), Kesiswaan (Data Jumlah Murid, Data Prestasi + dokumen pendukung), Administrasi Kepegawaian (Data Guru, SK CPNS/PNS/Berkala/Pangkat, arsip per pegawai), Administrasi Pembelajaran (kelas X/XI/XII, nama guru, mata pelajaran, kalender pendidikan, program tahunan/semester, capaian pembelajaran, RPP).
+- Publikasi: semua unggahan **privat** secara bawaan. Hanya admin yang dapat Terima, Tolak, Publikasikan, dan Jadikan privat. Dokumen ditolak tidak bisa diterbitkan sebelum diterima. Supervisi, ijazah, prestasi, dan seluruh arsip kepegawaian **tidak bisa dipublikasikan** (diperiksa di API dan dikunci trigger database).
+- Dasbor admin: total, privat, publik, menunggu, akun aktif, ringkasan kategori, aktivitas terbaru; semua angka dari database.
+- Formulir unggah seragam: validasi format dan ukuran, seret-dan-lepas, kemajuan unggah, toast berhasil/gagal.
+- Sidebar menjadi drawer di HP (tutup dengan Esc, klik latar, atau pindah halaman).
+
+**Backend (`public/_worker.js`)** — penambahan, bukan penggantian: ruang `kurikulum`, `kesiswaan`; validasi tahun pelajaran dan guru; endpoint `students` dan `achievements`; filter `tahun`/`achievement_id`/`employee_id`; endpoint publik mengecualikan kategori privat dan kiriman ditolak (kolom respons tidak berubah); `/me` menambah `teachers`, `years`, `levels`; `/stats` menambah `kategori`.
+
+**Migrasi `0004_v6_modules.sql`**: kolom `privat` pada kategori, kategori baru (ksp, supervisi, ijazah, prestasi, kaldik), tabel `student_counts` dan `achievements`, kolom `documents.tahun` dan `documents.achievement_id`, indeks, dan tiga trigger pengaman. Tidak ada data murid atau prestasi yang di-seed.
+
+**Tes**: `test-v6.mjs` baru (101 uji); `test-ui.mjs` dan `test.mjs` diperluas; seluruh tes V5 tetap lulus.
+
 ## V5 UI/UX redesign (preview, di atas V5)
 Backend (`public/_worker.js`), migrasi, `wrangler.toml`, autentikasi, otorisasi, dan integrasi Google Drive **tidak diubah**.
 

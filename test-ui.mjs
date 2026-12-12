@@ -35,5 +35,5 @@ ok(/\.skels/.test(css)&&/class="skels"/.test(js)&&/html\.busy/.test(css)&&/ui\(d
 ok(!/url\(|data:/i.test(css)&&!/@import/.test(css),'CSS: tanpa url()/data:/@import (aman dengan CSP img-src self)');
 ok(/\.mainnav\.open/.test(css)&&/\.side\.open/.test(css)&&/visibility:hidden/.test(css),'dropdown nav dan sidebar HP: transisi, tersembunyi dari urutan tab saat tertutup');
 ok(/class="auth"/.test(js)&&/api\('login','POST'/.test(js)&&/api\('logout','POST'/.test(js)&&/api\('me'\)/.test(js),'fungsi lama tetap: login, logout, sesi (me) masih dipanggil lewat api()');
-ok(["api('public')","api('stats')","api('logs')","api('users')","api('storage/status'","api('docs?'","api('docs/'+i","api(v+'/'+i","api('users/'+i","XMLHttpRequest","x.open('POST','/api/docs')"].every(e=>js.includes(e)),'fungsi lama tetap: seluruh pemanggilan API V5 (publik, statistik, riwayat, pengguna, penyimpanan, dokumen, unggah XHR) masih ada');
+ok(["api('public')","api('stats')","api('logs')","api('users')","api('storage/status'","api('docs?'","api('docs/'+i","api((emp?'employees/':'subjects/')+i","api('users/'+i","XMLHttpRequest","x.open('POST','/api/docs')"].every(e=>js.includes(e)),'fungsi lama tetap: seluruh pemanggilan API V5 (publik, statistik, riwayat, pengguna, penyimpanan, dokumen, unggah XHR) masih ada');
 console.log(n,'uji frontend lulus');

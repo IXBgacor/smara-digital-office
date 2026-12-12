@@ -1,6 +1,6 @@
-# Preview redesain UI/UX V5 (terpisah dari produksi)
+# Preview V6 (terpisah dari produksi)
 
-Redesain hanya menyentuh tampilan (`public/style.css`, sedikit pengait animasi di `public/app.js`; `public/index.html` tidak berubah). Backend, D1, autentikasi, dan integrasi Google Drive tidak diubah.
+Preview ini memuat V6: modul baru, alur publikasi, dan redesain. Migrasi 0004 ikut diterapkan otomatis pada preview lokal. Backend V6 menambah (bukan mengganti) logika V5; autentikasi dan integrasi Google Drive tidak diubah.
 
 ## A. Preview lokal (siap pakai, tanpa akun apa pun)
 Butuh Node.js 22.13+ (memakai `node:sqlite` tanpa flag).

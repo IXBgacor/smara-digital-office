@@ -8,7 +8,7 @@ let n=0;const ok=(c,t)=>{assert(c,t);n++;pr('LULUS',t)};
 let seq=0;
 async function scenario(opts,fn){
  const W=await import('./public/_worker.js?drive='+(++seq)),F=fakeGoogle();
- const s=new DatabaseSync(':memory:');for(const m of['0001_init',...(opts.mig2===false?[]:['0002_drive_storage',...(opts.mig3===false?[]:['0003_drive_only'])])])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
+ const s=new DatabaseSync(':memory:');for(const m of['0001_init',...(opts.mig2===false?[]:['0002_drive_storage',...(opts.mig3===false?[]:['0003_drive_only',...(opts.mig4===false?[]:['0004_v6_modules'])])])])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
  const DB={prepare:q=>({bind:(...a)=>({first:async()=>s.prepare(q).get(...a)||null,all:async()=>({results:s.prepare(q).all(...a)}),run:async()=>{const r=s.prepare(q).run(...a);return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}}}})})};
  DB.batch=async a=>{s.exec('BEGIN');try{const o=[];for(const x of a)o.push(await x.run());s.exec('COMMIT');return o}catch(e){s.exec('ROLLBACK');throw e}};
  const raw={DB,MAX_MB:'1',ASSETS:{fetch:async()=>new Response('<!doctype html>')}};if(opts.drive!==false)Object.assign(raw,GOOGLE_ENV);Object.assign(raw,opts.env||{});
@@ -261,7 +261,7 @@ await scenario({},async c=>{
  ok(!/\bFILES\b|env\.FILES|r2_buckets|smara-arsip|R2Bucket|STORAGE_BACKEND/.test(codeTxt),'kode produksi (public/, scripts/): tidak ada env.FILES, FILES, R2Bucket, smara-arsip, atau STORAGE_BACKEND');
  const wcode=fs.readFileSync('public/_worker.js','utf8').replace(/\/\*[\s\S]*?\*\//g,'');
  ok(!/'r2'|"r2"|\br2\b/i.test(wcode.replace(/'[^']*\bR2\b[^']*'/g,'')),'Worker: tidak ada logika/cabang "r2" (kata R2 hanya di teks pesan untuk pengguna)');
- const mig=['0001_init','0002_drive_storage','0003_drive_only'].map(f=>fs.readFileSync(`migrations/${f}.sql`,'utf8')).join('\n');
+ const mig=['0001_init','0002_drive_storage','0003_drive_only','0004_v6_modules'].map(f=>fs.readFileSync(`migrations/${f}.sql`,'utf8')).join('\n');
  ok(!/r2_bucket|FILES/.test(mig)&&/CHECK\(storage IN\('r2','drive'\)\)/.test(mig),'migrasi: label "r2" hanya sebagai nilai status dokumen lama (data tidak dihapus); tidak ada referensi bucket');
  ok(!fs.existsSync('scripts/migrate-storage.mjs'),'skrip migrasi yang membutuhkan R2 sudah dihapus (diganti restore-legacy.mjs yang tidak butuh binding R2)');
  const docs=['README.md','GOOGLE-DRIVE-SETUP.md'].filter(f=>fs.existsSync(f)).map(f=>fs.readFileSync(f,'utf8')).join('\n');

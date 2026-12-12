@@ -1,4 +1,4 @@
-// Preview lokal SMARA Digital Office V5 — TERPISAH dari produksi.
+// Preview lokal SMARA Digital Office — TERPISAH dari produksi.
 // Menjalankan public/_worker.js yang sama persis dengan produksi, tetapi dengan database SQLite DALAM MEMORI
 // dan Google Drive TIRUAN (tests/fake-google.mjs). Tidak ada koneksi ke Cloudflare, D1 sungguhan, atau Google.
 // Data demo hilang setiap kali server dihentikan. Jalankan: npm run preview   (Node.js 22.13+; alamat http://localhost:8787)
@@ -17,7 +17,7 @@ const DEMO = {admin: ['admin', 'preview-admin-123'], guru: ['guru', 'preview-gur
 
 // ---- D1 tiruan di atas node:sqlite (pola yang sama dengan test.mjs) ----
 const db = new DatabaseSync(':memory:');
-for (const m of ['0001_init', '0002_drive_storage', '0003_drive_only']) db.exec(fs.readFileSync(path.join(root, 'migrations', m + '.sql'), 'utf8'));
+for (const m of ['0001_init', '0002_drive_storage', '0003_drive_only', '0004_v6_modules']) db.exec(fs.readFileSync(path.join(root, 'migrations', m + '.sql'), 'utf8'));
 const DB = {prepare: q => ({bind: (...a) => ({
   first: async () => db.prepare(q).get(...a) || null,
   all: async () => ({results: db.prepare(q).all(...a)}),
@@ -54,7 +54,7 @@ const login = async (u, p) => (await call('login', 'POST', '', {username: u, pas
 async function seed() {
   db.prepare("INSERT INTO users(username,name,pass,role)VALUES(?,?,?,'admin')").run(DEMO.admin[0], 'Admin Demo', await hashPass(DEMO.admin[1]));
   const A = await login(...DEMO.admin);
-  await call('users', 'POST', A, {username: DEMO.guru[0], name: 'Guru Demo', password: DEMO.guru[1], spaces: 'masuk,belajar'});
+  await call('users', 'POST', A, {username: DEMO.guru[0], name: 'Guru Demo', password: DEMO.guru[1], spaces: 'masuk,belajar,kurikulum,kesiswaan'});
   for (const n of ['Matematika', 'Bahasa Indonesia', 'Informatika']) db.prepare('INSERT INTO subjects(name)VALUES(?)').run(n);
   for (const [n, p, k] of [['Pegawai Demo Satu', 'Guru Mata Pelajaran', 'guru'], ['Pegawai Demo Dua', 'Guru Mata Pelajaran', 'guru'], ['Pegawai Demo Tiga', 'Staf Tata Usaha', 'tendik']])
     db.prepare('INSERT INTO employees(name,position,kind)VALUES(?,?,?)').run(n, p, k);
@@ -68,7 +68,11 @@ async function seed() {
   const pub2 = await up(A, 'piagam', 'Contoh Piagam Penghargaan Sekolah (DEMO)', {date: '2026-10-20'});
   await up(A, 'masuk', 'Contoh Surat Undangan Dinas (DEMO)', {date: '2026-11-10', received: '2026-11-11', number: '421/123/DISDIK', party: 'Dinas Pendidikan (contoh)'});
   await up(A, 'keluar', 'Contoh Surat Balasan Kegiatan (DEMO)', {date: '2026-11-12', number: '045/SK/2026', party: 'Instansi Contoh'});
-  await up(A, 'rpp', 'Contoh RPP Matematika Kelas X (DEMO)', {date: '2026-07-14', class: 'X', subject_id: 1});
+  await up(A, 'rpp', 'Contoh RPP Matematika Kelas X (DEMO)', {date: '2026-07-14', class: 'X', subject_id: 1, employee_id: 1});
+  await up(A, 'rpp', 'Contoh RPP Informatika Kelas XI (DEMO)', {date: '2026-07-15', class: 'XI', subject_id: 3, employee_id: 2});
+  await up(A, 'ksp', 'Contoh Dokumen KSP (DEMO)', {date: '2026-07-01', tahun: '2026/2027'});
+  await up(A, 'ksp', 'Contoh Dokumen KSP (DEMO)', {date: '2025-07-01', tahun: '2025/2026'});
+  await up(A, 'kaldik', 'Contoh Kalender Pendidikan Kelas XII (DEMO)', {date: '2026-07-10', class: 'XII', employee_id: 1});
   await up(A, 'cpns', 'Contoh Arsip Kepegawaian (DEMO)', {date: '2026-01-05', employee_id: 1});
   const G = await login(...DEMO.guru);
   await up(G, 'masuk', 'Contoh Kiriman Guru Menunggu Pemeriksaan (DEMO)', {date: '2026-12-01'});
@@ -88,5 +92,5 @@ const server = http.createServer(async (rq, rs) => {
 });
 await seed();
 server.listen(PORT, HOST, () => {
-  console.log(`\nSMARA Digital Office V5 — PREVIEW LOKAL (bukan produksi; data demo di memori, Drive tiruan)\n  Buka   : http://localhost:${PORT}\n  Admin  : ${DEMO.admin[0]} / ${DEMO.admin[1]}\n  Guru   : ${DEMO.guru[0]} / ${DEMO.guru[1]}\n  Hentikan dengan Ctrl+C. Cookie sesi bertanda Secure: gunakan Chrome/Edge/Firefox pada localhost (Safari menolak).\n`);
+  console.log(`\nSMARA Digital Office — V6 PREVIEW LOKAL (bukan produksi; data demo di memori, Drive tiruan)\n  Buka   : http://localhost:${PORT}\n  Admin  : ${DEMO.admin[0]} / ${DEMO.admin[1]}\n  Guru   : ${DEMO.guru[0]} / ${DEMO.guru[1]}\n  Hentikan dengan Ctrl+C. Cookie sesi bertanda Secure: gunakan Chrome/Edge/Firefox pada localhost (Safari menolak).\n`);
 });

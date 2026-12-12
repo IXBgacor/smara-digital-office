@@ -1,4 +1,4 @@
-# SMARA Digital Office V5
+# SMARA Digital Office V6
 Portal publik dan arsip administrasi SMA Negeri 1 Marabahan. Cloudflare Pages + Pages Functions (`public/_worker.js`) + D1 + Google Drive, JavaScript murni tanpa framework. Tidak memakai Cloudflare R2.
 
 ## Fitur
@@ -31,3 +31,7 @@ Node.js 22.2+ (memakai `node:sqlite`). `npm test` menjalankan: pemeriksaan sinta
 
 ## Dokumen lain
 `DEPLOYMENT-GUIDE.md` (deploy dari Termux, akun admin pertama) · `GOOGLE-DRIVE-SETUP.md` · `SECURITY-AUDIT.md` (temuan dan risiko tersisa) · `CHANGELOG.md` · riwayat: `CHANGELOG-DRIVE-ONLY.md`, `SECURITY-PATCH-V4.2.md`.
+
+
+## V6
+Lihat `FITUR-V6.md` untuk modul, aturan publikasi, dan hak akses. Jalankan migrasi `0004_v6_modules.sql` sebelum memasang kode V6 (lihat `DEPLOYMENT-GUIDE.md`).

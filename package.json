@@ -1,13 +1,13 @@
 {
  "type": "module",
  "scripts": {
-  "check": "node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check scripts/preview.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js && node --check test-ui.mjs",
-  "test": "npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs && node test-ui.mjs",
+  "check": "node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check scripts/preview.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js && node --check test-ui.mjs && node --check test-v6.mjs",
+  "test": "npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs && node test-v6.mjs && node test-ui.mjs",
   "test:lama": "node test.mjs",
   "test:keamanan": "node test-security.mjs",
   "test:drive": "node test-drive.mjs",
   "test:ui": "node test-ui.mjs",
   "preview": "node scripts/preview.mjs"
  },
- "version": "5.0.0"
+ "version": "6.0.0"
 }

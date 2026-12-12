@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';import fs from 'fs';import zlib from 'z
 const W=await import('./public/_worker.js'),V41=await import('./tests/fixtures/worker-v41.mjs'),fx=f=>fs.readFileSync('tests/fixtures/'+f);
 const enc=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 function harness(mod){
- const s=new DatabaseSync(':memory:');for(const m of['0001_init','0002_drive_storage','0003_drive_only'])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
+ const s=new DatabaseSync(':memory:');for(const m of['0001_init','0002_drive_storage','0003_drive_only','0004_v6_modules'])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
  const DB={prepare:q=>({bind:(...a)=>({first:async()=>s.prepare(q).get(...a)||null,all:async()=>({results:s.prepare(q).all(...a)}),run:async()=>({meta:{last_row_id:Number(s.prepare(q).run(...a).lastInsertRowid)}})})})};
  DB.batch=async a=>{s.exec('BEGIN');try{const o=[];for(const x of a)o.push(await x.run());s.exec('COMMIT');return o}catch(e){s.exec('ROLLBACK');throw e}};
  const F=fakeGoogle(),env={DB,MAX_MB:'1',...GOOGLE_ENV,ASSETS:{fetch:async()=>new Response('<!doctype html>',{headers:{'Content-Type':'text/html'}})}};

@@ -1,5 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';import fs from 'fs';import assert from 'assert';import w,{hashPass} from './public/_worker.js';import {fakeGoogle,GOOGLE_ENV} from './tests/fake-google.mjs';
-const s=new DatabaseSync(':memory:');for(const m of['0001_init','0002_drive_storage','0003_drive_only'])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
+const s=new DatabaseSync(':memory:');for(const m of['0001_init','0002_drive_storage','0003_drive_only','0004_v6_modules'])s.exec(fs.readFileSync(`migrations/${m}.sql`,'utf8'));
 const DB={prepare:q=>({bind:(...a)=>({first:async()=>s.prepare(q).get(...a)||null,all:async()=>({results:s.prepare(q).all(...a)}),run:async()=>({meta:{last_row_id:Number(s.prepare(q).run(...a).lastInsertRowid)}})})})};
 DB.batch=async a=>{s.exec('BEGIN');try{const o=[];for(const x of a)o.push(await x.run());s.exec('COMMIT');return o}catch(e){s.exec('ROLLBACK');throw e}};
 const F=fakeGoogle();globalThis.fetch=F.fetch;const env={DB,MAX_MB:'1',...GOOGLE_ENV};   // V4.2-Drive: Google Drive tiruan, tanpa binding R2
@@ -51,7 +51,7 @@ const el=()=>({innerHTML:'',textContent:'',value:'',dataset:{},prepend(){},class
 const ctx={document:{querySelector:q=>els[q]??=el(),querySelectorAll:()=>[],createElement:el,title:''},location:{hash:''},addEventListener(){},setTimeout,clearTimeout,URLSearchParams,
  fetch:(u,o)=>call(u.slice(5),o.method,C,o.body&&JSON.parse(o.body))};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync('public/config.js','utf8')+fs.readFileSync('public/app.js','utf8'),ctx);
-for(const h of['dash','subjects','employees','users','logs','masuk','keluar','penting','belajar','pegawai']){
+for(const h of['dash','subjects','employees','users','logs','masuk','keluar','penting','belajar','pegawai','ksp','supervisi','ijazah','murid','prestasi','cpns','pns','berkala','pangkat']){
  for(const k in els)els[k].innerHTML='';ctx.location.hash='#admin/'+h;await ctx.route();
  ok(els['#s']?.innerHTML.includes('<h1>')&&!els['#m'].innerHTML.includes('gagal dimuat'),'halaman admin: '+h);}
 const cfg=fs.readFileSync('public/config.js','utf8').replace(/nama:'[^']*'/,"nama:'Sekolah <Uji>'");

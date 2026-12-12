@@ -38,3 +38,10 @@ rm admin.sql
 
 ## Rollback
 Kode: deploy ulang versi sebelumnya dari dashboard Pages. Data: V5 tidak mengubah skema, jadi rollback kode aman. Cadangan D1 dari langkah 0 dipakai hanya bila data rusak.
+
+
+## Pemasangan V6 (manual; tidak dilakukan otomatis)
+1. Cadangkan D1 produksi.
+2. Terapkan migrasi baru saja: `npx wrangler d1 execute <nama-db> --remote --file=migrations/0004_v6_modules.sql` (jangan menjalankan ulang 0001–0003).
+3. Setelah migrasi berhasil, deploy kode V6. Uji dulu di project Pages dan D1 terpisah (lihat `PREVIEW.md`).
+4. Dokumen lama tidak diubah statusnya: dokumen yang sudah publik tetap publik. Periksa halaman "Dokumen publik" setelah deploy.

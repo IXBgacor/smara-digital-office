@@ -214,7 +214,7 @@ async function saveNew(env,cat,x){   // -> {drive,key,sha}
  needDrive(env);const id=await drivePut(env,cat,x.buf,x.mime,x.ext);
  return{drive:id,key:'drive:'+id,sha:hex(await crypto.subtle.digest('SHA-256',x.buf))}}
 const dropNew=async(env,s)=>{try{await driveTrash(env,s.drive)}catch(e){console.error('pembersihan berkas gagal',e?.m||e?.name)}};
-const schemaErr=(e,s)=>{if(/no such (column|table)/i.test(e?.message||''))return{...s,s:503,m:'Database belum dimigrasi (jalankan migrations/0002_drive_storage.sql). Hubungi admin sekolah.'}};
+const schemaErr=(e,s)=>{if(/no such (column|table)/i.test(e?.message||''))return{...s,s:503,m:'Database belum dimigrasi (jalankan migrasi terbaru di folder migrations/). Hubungi admin sekolah.'}};
 
 /* ===== API ===== */
 const API_CSP="default-src 'none'; frame-ancestors 'none'";
@@ -223,7 +223,8 @@ const PAGE_CSP="default-src 'self'; script-src 'self'; style-src 'self' https://
 const PAGE_H={'Content-Security-Policy':PAGE_CSP,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Strict-Transport-Security':'max-age=31536000','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','Cross-Origin-Opener-Policy':'same-origin'};
 const json=(d,s=200,h={})=>{const{cookies,...o}=h,r=Response.json(d,{status:s,headers:{...H,...o}});for(const c of cookies||[])r.headers.append('Set-Cookie',c);return r};
 const fail=(s,m)=>{throw{s,m}};
-const FIELDS=['title','number','party','date','received','note'],SPACES=['masuk','keluar','penting','belajar','pegawai'];
+const FIELDS=['title','number','party','date','received','note'],SPACES=['masuk','keluar','penting','kurikulum','kesiswaan','belajar','pegawai'];
+const YEARS=['2023/2024','2024/2025','2025/2026','2026/2027'],LEVELS=['Sekolah','Kecamatan','Kabupaten','Provinsi','Nasional','Internasional'];   // V6: tahun pelajaran dan tingkat prestasi yang diizinkan
 const clean=(v,n=300)=>String(v??'').trim().slice(0,n);
 const SID='__Host-sid',COOKIE=(v,age)=>`${SID}=${v}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`,LEGACY_CLEAR='sid=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0';
 const SESSION_MS=288e5,WINDOW_MS=9e5,IP_MAX=10,USER_MAX=30,SESSIONS_MAX=10;
@@ -244,6 +245,7 @@ async function api(req,env,url){
   if(req.headers.get('Origin')!==url.origin||!req.headers.get('X-Smara')||(sf&&sf!=='same-origin'))fail(403,'Permintaan ditolak');}
  const token=(req.headers.get('Cookie')||'').match(new RegExp(`(?:^|;\\s*)${SID}=([a-f0-9]{64})(?:;|$)`))?.[1];
  const u=token&&await q('SELECT u.id,u.name,u.role,u.spaces FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1',await sha(token),Date.now()).first();
+ let _v6;const v6=async()=>_v6??=await q('SELECT privat FROM document_categories LIMIT 1').first().then(()=>true,()=>false);   // V6: kode tetap membaca DB lama sampai migrasi 0004 dijalankan
  const log=(a,t,uid=u?.id)=>q('INSERT INTO activity_logs(user_id,action,target)VALUES(?,?,?)',uid,a,String(t)).run();
  const auth=()=>u||fail(401,'Silakan masuk'),admin=()=>auth().role==='admin'||fail(403,'Hanya admin');
  const getOnly=()=>m==='GET'||fail(405,'Metode tidak diizinkan');
@@ -271,24 +273,25 @@ async function api(req,env,url){
   await log('login',x.username,x.id);
   return json({ok:1},200,{cookies:[COOKIE(t,SESSION_MS/1000)]});}
  if(p[0]==='logout'&&m==='POST'){auth();await q('DELETE FROM sessions WHERE token=?',await sha(token)).run();await log('logout','');return json({ok:1},200,{cookies:[COOKIE('',0),LEGACY_CLEAR]});}
- if(p[0]==='public'){getOnly();return json(await all("SELECT d.id,d.title,c.name category,d.date,d.file_name FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.public=1 AND d.deleted=0 AND c.space!='pegawai' ORDER BY d.id DESC LIMIT 200"));}
+ if(p[0]==='public'){getOnly();const PV=(await v6())?'c.privat':'0';   // hanya dokumen yang eksplisit dipublikasikan admin, bukan kategori privat, tidak ditolak
+  return json(await all(`SELECT d.id,d.title,c.name category,d.date,d.file_name FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.public=1 AND d.deleted=0 AND c.space!='pegawai' AND ${PV}=0 AND NOT EXISTS(SELECT 1 FROM upload_submissions r WHERE r.document_id=d.id AND r.status='ditolak') ORDER BY d.id DESC LIMIT 200`));}
  if(p[0]==='file'){
   getOnly();
-  const d=id&&await q('SELECT d.*,c.space FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=? AND d.deleted=0',id).first();
-  if(!d||!((d.public&&d.space!=='pegawai')||u?.role==='admin'))fail(404,'Tidak ditemukan');
+  const PV=(await v6())?'c.privat':'0',d=id&&await q(`SELECT d.*,c.space,${PV} privat FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=? AND d.deleted=0`,id).first();
+  if(!d||!((d.public&&d.space!=='pegawai'&&!d.privat)||u?.role==='admin'))fail(404,'Tidak ditemukan');
   const stream=await storeGet(env,d);
   if(u)await log('unduh',id);
   const inline=url.searchParams.has('lihat')&&['application/pdf','image/jpeg','image/png'].includes(d.mime);
   return new Response(stream,{headers:{...H,'Content-Security-Policy':inline?"frame-ancestors 'none'":"default-src 'none'; sandbox",'Content-Type':d.mime,'Content-Disposition':`${inline?'inline':'attachment'}; filename*=UTF-8''${encodeURIComponent(d.file_name)}`}});}
  auth();
- if(p[0]==='me'){getOnly();const a=u.role==='admin';return json({user:u,categories:await all('SELECT * FROM document_categories'),subjects:await all('SELECT id,name FROM subjects WHERE deleted=0 ORDER BY name'),employees:a?await all('SELECT id,name,position,kind FROM employees WHERE deleted=0 ORDER BY name'):[]});}
+ if(p[0]==='me'){getOnly();const a=u.role==='admin';return json({user:u,categories:await all('SELECT * FROM document_categories'),subjects:await all('SELECT id,name FROM subjects WHERE deleted=0 ORDER BY name'),employees:a?await all('SELECT id,name,position,kind FROM employees WHERE deleted=0 ORDER BY name'):[],teachers:await all("SELECT id,name FROM employees WHERE deleted=0 AND kind='guru' ORDER BY name"),years:YEARS,levels:LEVELS});}
  if(p[0]==='docs'&&m==='GET'){
-  const w=['d.deleted=0'],a=[];
+  const V=await v6(),w=['d.deleted=0'],a=[];
   if(u.role!=='admin'){w.push('d.uploader_id=?',"c.space!='pegawai'");a.push(u.id);}
-  for(const[k,c]of[['space','c.space'],['category','d.category'],['class','d.class'],['subject_id','d.subject_id'],['employee_id','d.employee_id']]){const v=url.searchParams.get(k);if(v){w.push(c+'=?');a.push(v);}}
+  for(const[k,c]of[['space','c.space'],['category','d.category'],['class','d.class'],['subject_id','d.subject_id'],['employee_id','d.employee_id'],...(V?[['tahun','d.tahun'],['achievement_id','d.achievement_id']]:[])]){const v=url.searchParams.get(k);if(v){w.push(c+'=?');a.push(v);}}
   const s=clean(url.searchParams.get('q'));
-  if(s){const f=['d.title','d.number','d.created','c.name','s.name'];if(u.role==='admin')f.push('e.name');w.push('('+f.map(x=>x+" LIKE ? ESCAPE '\\'").join(' OR ')+')');a.push(...f.map(()=>`%${s.replace(/[\\%_]/g,'\\$&')}%`));}
-  return json(await all(`SELECT d.id,d.category cat,d.class,d.subject_id,d.employee_id,d.title,d.number,d.party,d.date,d.received,d.note,d.file_name,d.mime,d.public,d.created,c.name category,s.name subject,x.name uploader,r.status FROM documents d JOIN document_categories c ON c.id=d.category JOIN users x ON x.id=d.uploader_id LEFT JOIN subjects s ON s.id=d.subject_id LEFT JOIN employees e ON e.id=d.employee_id LEFT JOIN upload_submissions r ON r.document_id=d.id WHERE ${w.join(' AND ')} ORDER BY d.id DESC LIMIT 200`,...a));}
+  if(s){const f=['d.title','d.number','d.created','c.name','s.name','d.party','d.note'];if(u.role==='admin')f.push('e.name');w.push('('+f.map(x=>x+" LIKE ? ESCAPE '\\'").join(' OR ')+')');a.push(...f.map(()=>`%${s.replace(/[\\%_]/g,'\\$&')}%`));}
+  return json(await all(`SELECT d.id,d.category cat,d.class,d.subject_id,d.employee_id,${V?'d.tahun,d.achievement_id':'NULL tahun,NULL achievement_id'},d.title,d.number,d.party,d.date,d.received,d.note,d.file_name,d.mime,d.public,d.created,c.name category,s.name subject,x.name uploader,r.status FROM documents d JOIN document_categories c ON c.id=d.category JOIN users x ON x.id=d.uploader_id LEFT JOIN subjects s ON s.id=d.subject_id LEFT JOIN employees e ON e.id=d.employee_id LEFT JOIN upload_submissions r ON r.document_id=d.id WHERE ${w.join(' AND ')} ORDER BY d.id DESC LIMIT 200`,...a));}
   if(p[0]==='docs'&&p[2]==='file'&&m==='POST'){   // penggantian berkas (admin)
   admin();const max=(+env.MAX_MB||10)*1048576;
   const d=id&&await q('SELECT d.*,c.name cat_name,c.space cat_space FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=? AND d.deleted=0',id).first();if(!d)fail(404,'Tidak ditemukan');
@@ -312,20 +315,49 @@ async function api(req,env,url){
   if(c.space==='pegawai')admin();
   const x=await prepFile(file,env,max);
   const v=FIELDS.map(k=>clean(str(k)));if(!v[0])fail(400,'Judul/perihal wajib diisi');
-  let cls=null,sub=null,emp=null;
-  if(c.space==='belajar'){cls=str('class');sub=idOf(str('subject_id'));if(!['X','XI','XII'].includes(cls)||!sub||!await q('SELECT 1 FROM subjects WHERE id=? AND deleted=0',sub).first())fail(400,'Pilih kelas dan mata pelajaran');}
+  let cls=null,sub=null,emp=null,tahun=null,ach=null;const V=await v6(),subj=i=>q('SELECT 1 FROM subjects WHERE id=? AND deleted=0',i).first();
+  if(c.space==='belajar'){cls=str('class');sub=idOf(str('subject_id'));   // V6: nama guru (opsional di backend), kalender pendidikan tidak terikat mata pelajaran
+   if(!['X','XI','XII'].includes(cls)||(c.id==='kaldik'?(sub&&!await subj(sub)):(!sub||!await subj(sub))))fail(400,'Pilih kelas dan mata pelajaran');sub=sub||null;
+   const t=idOf(str('employee_id'));if(str('employee_id')&&(!t||!await q("SELECT 1 FROM employees WHERE id=? AND deleted=0 AND kind='guru'",t).first()))fail(400,'Pilih nama guru yang valid');emp=t||null;}
   if(c.space==='pegawai'){emp=idOf(str('employee_id'));if(!emp||!await q('SELECT 1 FROM employees WHERE id=? AND deleted=0',emp).first())fail(400,'Pilih pegawai');}
+  if(c.space==='kurikulum'){tahun=str('tahun');if(tahun?!YEARS.includes(tahun):c.id==='ksp')fail(400,'Pilih tahun pelajaran yang valid');tahun=tahun||null;}
+  if(c.id==='prestasi'&&str('achievement_id')){ach=idOf(str('achievement_id'));if(!ach||!await q('SELECT 1 FROM achievements WHERE id=? AND deleted=0'+(u.role==='admin'?'':' AND created_by=?'),...(u.role==='admin'?[ach]:[ach,u.id])).first())fail(400,'Data prestasi tidak ditemukan');}
   const s=await saveNew(env,c,x);let nid;
-  try{const[r]=await db.batch([q(`INSERT INTO documents(${FIELDS},category,class,subject_id,employee_id,file_key,file_name,mime,size,uploader_id,storage,drive_file_id,sha256)VALUES(${Array(18).fill('?')})`,...v,c.id,cls,sub,emp,s.key,x.name,x.mime,x.size,u.id,'drive',s.drive,s.sha),
+  const cols=[...FIELDS,'category','class','subject_id','employee_id','file_key','file_name','mime','size','uploader_id','storage','drive_file_id','sha256',...(V?['tahun','achievement_id']:[])],vals=[...v,c.id,cls,sub,emp,s.key,x.name,x.mime,x.size,u.id,'drive',s.drive,s.sha,...(V?[tahun,ach]:[])];
+  try{const[r]=await db.batch([q(`INSERT INTO documents(${cols})VALUES(${cols.map(()=>'?')})`,...vals),
    q('INSERT INTO upload_submissions(document_id,user_id,status)VALUES(last_insert_rowid(),?,?)',u.id,u.role==='admin'?'diterima':'menunggu')]);nid=r.meta.last_row_id;}
   catch(e){await dropNew(env,s);throw schemaErr(e,{})||e;}
   await log('unggah',nid);return json({id:nid},201);}
+ if(p[0]==='students'||p[0]==='achievements'){   // V6 kesiswaan: admin, atau pengguna yang diberi ruang "kesiswaan". Tidak pernah tersedia untuk publik.
+  const adm=u.role==='admin';if(!adm&&!spaceList(u.spaces).includes('kesiswaan'))fail(403,'Anda tidak diizinkan mengakses data kesiswaan');
+  if(p[0]==='students'){
+   if(m==='GET')return json(await all("SELECT id,tahun,kelas,jumlah,note FROM student_counts ORDER BY tahun DESC,CASE kelas WHEN 'X' THEN 1 WHEN 'XI' THEN 2 ELSE 3 END"));
+   admin();
+   if(m==='DELETE'){if(!id)fail(404,'Tidak ditemukan');await q('DELETE FROM student_counts WHERE id=?',id).run();await log('murid-hapus',id);return json({ok:1});}
+   if(m==='PATCH'&&!id)fail(404,'Tidak ditemukan');
+   const b=await body(req),kelas=clean(b.kelas,5),jumlah=typeof b.jumlah==='number'?b.jumlah:/^\d{1,4}$/.test(String(b.jumlah))?+b.jumlah:-1;
+   if(!YEARS.includes(clean(b.tahun,9)))fail(400,'Pilih tahun pelajaran yang valid');if(!['X','XI','XII'].includes(kelas))fail(400,'Pilih tingkat kelas X, XI, atau XII');if(!Number.isInteger(jumlah)||jumlah<0||jumlah>5000)fail(400,'Jumlah murid harus bilangan bulat 0 sampai 5000');
+   if(m==='PATCH')await q("UPDATE student_counts SET tahun=?,kelas=?,jumlah=?,note=?,updated=datetime('now') WHERE id=?",clean(b.tahun,9),kelas,jumlah,clean(b.note),id).run().catch(e=>uniq(e,'Data tahun pelajaran dan kelas tersebut sudah ada'));
+   else await q("INSERT INTO student_counts(tahun,kelas,jumlah,note,created_by)VALUES(?,?,?,?,?) ON CONFLICT(tahun,kelas) DO UPDATE SET jumlah=excluded.jumlah,note=excluded.note,updated=datetime('now')",clean(b.tahun,9),kelas,jumlah,clean(b.note),u.id).run();
+   await log('murid',id||`${b.tahun} ${kelas}`);return json({ok:1});}
+  if(m==='GET')return json(await all(`SELECT a.id,a.name,a.student,a.level,a.year,a.note,(SELECT count(*) FROM documents d WHERE d.achievement_id=a.id AND d.deleted=0) docs FROM achievements a WHERE a.deleted=0${adm?'':' AND a.created_by=?'} ORDER BY a.year DESC,a.id DESC LIMIT 500`,...(adm?[]:[u.id])));
+  if(m==='DELETE'){admin();if(!id)fail(404,'Tidak ditemukan');await q('UPDATE achievements SET deleted=1 WHERE id=?',id).run();await log('prestasi-hapus',id);return json({ok:1});}
+  if(m==='PATCH'){admin();if(!id)fail(404,'Tidak ditemukan');}
+  const b=await body(req),name=clean(b.name),student=clean(b.student),level=clean(b.level,20),year=/^\d{4}$/.test(String(b.year))?+b.year:0;
+  if(!name||!student)fail(400,'Isi nama prestasi dan nama siswa');if(!LEVELS.includes(level))fail(400,'Pilih tingkat prestasi yang valid');if(year<2000||year>2100)fail(400,'Isi tahun dengan 4 angka');
+  let nid=id;if(m==='PATCH')await q('UPDATE achievements SET name=?,student=?,level=?,year=?,note=? WHERE id=? AND deleted=0',name,student,level,year,clean(b.note),id).run();
+  else nid=(await q('INSERT INTO achievements(name,student,level,year,note,created_by)VALUES(?,?,?,?,?,?)',name,student,level,year,clean(b.note),u.id).run()).meta.last_row_id;
+  await log('prestasi',nid);return json(m==='PATCH'?{ok:1}:{id:nid},m==='PATCH'?200:201);}
  admin();
  if(p[0]==='docs'&&id){
-  const d=await q('SELECT d.*,c.space FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=?',id).first();if(!d||(d.deleted&&m!=='DELETE'))fail(404,'Tidak ditemukan');
+  const d=await q(`SELECT d.*,c.space,${(await v6())?'c.privat':'0'} privat FROM documents d JOIN document_categories c ON c.id=d.category WHERE d.id=?`,id).first();if(!d||(d.deleted&&m!=='DELETE'))fail(404,'Tidak ditemukan');
   if(m==='DELETE'){await q('UPDATE documents SET deleted=1,public=0 WHERE id=?',id).run();if(onDrive(d))try{await driveTrash(env,d.drive_file_id)}catch(e){console.error('berkas tidak dapat dipindah ke sampah Drive',e?.m||e?.name)}}
   else if(m==='PATCH'){const b=await body(req);
-   if('public'in b){if(b.public&&d.space==='pegawai')fail(400,'Dokumen kepegawaian tidak boleh dipublikasikan');await q('UPDATE documents SET public=? WHERE id=?',b.public?1:0,id).run();}
+   if(b.accept&&b.reject)fail(400,'Pilih terima atau tolak');
+   if('public'in b){if(b.public&&d.space==='pegawai')fail(400,'Dokumen kepegawaian tidak boleh dipublikasikan');if(b.public&&d.privat)fail(400,'Dokumen kategori ini bersifat privat dan tidak boleh dipublikasikan');
+    if(b.public){if((await q('SELECT status FROM upload_submissions WHERE document_id=?',id).first())?.status==='ditolak')fail(400,'Dokumen ini ditolak. Terima dokumen terlebih dahulu sebelum dipublikasikan.');await q("UPDATE upload_submissions SET status='diterima' WHERE document_id=?",id).run();}   // menerbitkan = persetujuan eksplisit admin
+    await q('UPDATE documents SET public=? WHERE id=?',b.public?1:0,id).run();await log(b.public?'publikasi':'batal-publikasi',id);}
+   if(b.reject){await q("UPDATE upload_submissions SET status='ditolak' WHERE document_id=?",id).run();await q('UPDATE documents SET public=0 WHERE id=?',id).run();await log('tolak',id);}
    if('title'in b)await q('UPDATE documents SET title=?,number=?,note=? WHERE id=?',clean(b.title)||d.title,clean(b.number),clean(b.note),id).run();
    if(b.accept)await q("UPDATE upload_submissions SET status='diterima' WHERE document_id=?",id).run();}
   else fail(405,'Metode tidak diizinkan');
@@ -349,7 +381,8 @@ async function api(req,env,url){
    verifikasi={diperiksa:docs.length,bermasalah,gagal}}
   const live=ok=>!cfg?false:ok?(connection==='ok'?true:connection==='gagal'?false:null):false;   // null = belum diperiksa (tambahkan ?check=1)
   return json({drive:{configured:cfg,missing:miss,connection},database:{migrasi_0002:migrated},folder:{root_tercatat:rootTercatat,root_ada:rootAda},siap:{unggah:live(migrated),unduh:live(true)},dokumen_drive:drive,verifikasi,dokumen_lama:{jumlah:legacy.length,keterangan:'Berkas lama (dulu di R2) TIDAK dapat dibaca aplikasi sampai dipulihkan dengan fitur ganti berkas. Metadata tidak dihapus.',daftar:legacy}});}
- if(p[0]==='stats'){getOnly();return json(await q("SELECT (SELECT count(*) FROM documents WHERE deleted=0) total,(SELECT count(*) FROM upload_submissions r JOIN documents d ON d.id=r.document_id WHERE d.deleted=0 AND r.status='menunggu') menunggu,(SELECT count(*) FROM documents WHERE deleted=0 AND public=1) publik,(SELECT count(*) FROM users WHERE active=1) pengguna").first());}
+ if(p[0]==='stats'){getOnly();const PV=(await v6())?'c.privat':'0',t=await q("SELECT (SELECT count(*) FROM documents WHERE deleted=0) total,(SELECT count(*) FROM documents WHERE deleted=0 AND public=0) privat,(SELECT count(*) FROM upload_submissions r JOIN documents d ON d.id=r.document_id WHERE d.deleted=0 AND r.status='menunggu') menunggu,(SELECT count(*) FROM documents WHERE deleted=0 AND public=1) publik,(SELECT count(*) FROM users WHERE active=1) pengguna").first();
+  return json({...t,kategori:await all(`SELECT c.id,c.space,c.name,${PV} privat,count(d.id) n FROM document_categories c LEFT JOIN documents d ON d.category=c.id AND d.deleted=0 GROUP BY c.id ORDER BY c.space,c.name`)});}
  if(p[0]==='logs'){getOnly();return json(await all('SELECT l.created,x.name,l.action,l.target FROM activity_logs l LEFT JOIN users x ON x.id=l.user_id ORDER BY l.id DESC LIMIT 100'));}
  if(p[0]==='users'){
   if(m==='GET')return json(await all('SELECT id,username,name,role,spaces,active FROM users'));

@@ -195,8 +195,10 @@ form{display:grid;gap:14px}
 #s{min-width:0}
 
 /* Sidebar: panel yang membuka-menutup di HP, kartu menempel di desktop */
-.side{background:var(--card);border:0 solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1);padding:0 8px;margin:0;max-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:max-height .34s var(--ease),opacity .2s,padding .3s var(--ease),margin .3s var(--ease),border-width .3s,visibility 0s .34s}
-.side.open{max-height:46rem;overflow:auto;opacity:1;visibility:visible;padding:8px;margin-bottom:16px;border-width:1px;transition-delay:0s}
+.side{position:fixed;z-index:60;top:0;bottom:0;left:0;width:min(86vw,320px);background:var(--card);border:0 solid var(--line);border-right-width:1px;border-radius:0;box-shadow:var(--sh-2,var(--sh-1));padding:14px 10px 24px;margin:0;overflow:auto;overscroll-behavior:contain;transform:translateX(-102%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
+.side.open{transform:none;visibility:visible;transition-delay:0s}
+.scrim{position:fixed;z-index:55;inset:0;background:rgba(20,40,75,.45);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.side.open+.scrim{opacity:1;visibility:visible;transition-delay:0s}
 .side h2{font:700 .78rem var(--sans);color:var(--muted);margin:14px 10px 4px;letter-spacing:.06em;text-transform:uppercase}
 .side a{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);color:var(--ink);text-decoration:none;min-height:44px;transition:background-color .16s,color .16s,transform .16s var(--ease)}
 @media(hover:hover){.side a:hover{background:var(--sky);transform:translateX(2px)}}
@@ -204,7 +206,8 @@ form{display:grid;gap:14px}
 @media(min-width:900px){
  #menu{display:none}
  .shell{display:grid;grid-template-columns:248px minmax(0,1fr);gap:28px;align-items:start}
- .side,.side.open{position:sticky;top:96px;max-height:calc(100vh - 116px);overflow:auto;opacity:1;visibility:visible;padding:10px;margin:0;border-width:1px;transition:none}
+ .side,.side.open{position:sticky;top:96px;z-index:auto;width:auto;max-height:calc(100vh - 116px);transform:none;visibility:visible;padding:10px;margin:0;border-width:1px;border-radius:var(--r);transition:none}
+ .scrim,.side.open+.scrim{display:none}
 }
 .crumb{font-size:.9rem;color:var(--muted);margin-bottom:8px}
 .crumb a{color:var(--blue)}
@@ -281,6 +284,20 @@ td small{color:var(--muted)}
  .tw:has(th:nth-child(5)) td[data-l=Aksi]:before{flex-basis:100%}
  .tw:has(th:nth-child(5)) td[data-l=Aksi] :is(.btn,button){margin:0}
 }
+@media(min-width:1200px) and (max-width:1599px){
+ .tw:has(th:nth-child(6)){background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+ .tw:has(th:nth-child(6)) thead{position:absolute;left:-9999px}
+ .tw:has(th:nth-child(6)) :is(table,tr,td){display:block;width:100%}
+ .tw:has(th:nth-child(6)) table{background:none}
+ .tw:has(th:nth-child(6)) tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .tw:has(th:nth-child(6)) tr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:var(--r);padding:6px 0;box-shadow:var(--sh-1)}
+ .tw:has(th:nth-child(6)) td{border:0;padding:5px 14px}
+ .tw:has(th:nth-child(6)) td:before{content:attr(data-l);display:block;font-size:.78rem;font-weight:600;color:var(--muted)}
+ .tw:has(th:nth-child(6)) td[data-l=Aksi]{display:flex;flex-wrap:wrap;gap:6px}
+ .tw:has(th:nth-child(6)) td[data-l=Aksi]:before{flex-basis:100%}
+ .tw:has(th:nth-child(6)) td[data-l=Aksi] :is(.btn,button){margin:0}
+}
+@media(min-width:1600px){.tw td:first-child{min-width:13rem}}
 @media(pointer:fine) and (min-width:760px){td .sm{min-height:34px;padding:4px 10px;font-size:.88rem}}
 
 /* ============ 10. Dialog dan notifikasi ============ */
@@ -311,3 +328,20 @@ dialog .row{margin-bottom:0}
 /* ============ 12. Preferensi pengguna ============ */
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-contrast:more){:root{--line:#8EA0BA;--line-2:#B4C2D6;--muted:#3A4960;--field:#4B5F7F}}
+
+/* ============ V6: modul, grup, status, formulir ============ */
+.hint{color:var(--muted);font-size:.93rem;margin:4px 0 14px;max-width:70ch}
+.grp{margin:0 0 26px}
+.gh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font:700 1.15rem var(--serif);color:var(--navy);margin:22px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--gold)}
+.gh .badge{font-family:var(--sans)}
+.chk{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:0 0 14px;min-width:0}
+.chk legend{font-weight:700;color:var(--navy);padding:0 6px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.ck input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--navy)}
+.tile .cnt{display:inline-block;margin-top:6px;font-weight:700;color:var(--gold-ink);font-variant-numeric:tabular-nums}
+.tile svg{flex:none}
+.filters label{min-width:0;flex:1 1 170px}
+#r .grp .tw{margin-top:0}
+.bad{color:var(--bad)}
+body:has(.side.open){overflow:hidden}
+@media(min-width:900px){body:has(.side.open){overflow:auto}}

@@ -1,3 +1,14 @@
+SMARA DIGITAL OFFICE V6 — HASIL PENGUJIAN (2026-12-12 UTC)
+Catatan: Google Drive dan Cloudflare/D1 hanya DISIMULASIKAN (tiruan di memori). Tes ini bukan bukti integrasi produksi.
+
+
+> test
+> npm run check && node test.mjs && node test-security.mjs && node test-drive.mjs && node test-v6.mjs && node test-ui.mjs
+
+
+> check
+> node --check public/_worker.js && node --check scripts/admin.mjs && node --check scripts/drive-auth.mjs && node --check scripts/restore-legacy.mjs && node --check scripts/preview.mjs && node --check tests/fake-google.mjs && node --check public/app.js && node --check public/config.js && node --check test-ui.mjs && node --check test-v6.mjs
+
 LULUS sandi salah ditolak
 LULUS login admin
 LULUS unggah admin
@@ -36,13 +47,22 @@ LULUS halaman admin: keluar
 LULUS halaman admin: penting
 LULUS halaman admin: belajar
 LULUS halaman admin: pegawai
+LULUS halaman admin: ksp
+LULUS halaman admin: supervisi
+LULUS halaman admin: ijazah
+LULUS halaman admin: murid
+LULUS halaman admin: prestasi
+LULUS halaman admin: cpns
+LULUS halaman admin: pns
+LULUS halaman admin: berkala
+LULUS halaman admin: pangkat
 LULUS identitas: header dan metadata
 LULUS identitas: footer dan profil, tanpa XSS
 LULUS identitas tidak ditulis tetap
 LULUS admin ubah nama sendiri tanpa keluar
 LULUS admin tidak bisa menonaktifkan diri
 LULUS login berhasil tidak menghabiskan batas percobaan
-43 uji lulus
+52 uji lulus
 LULUS hash baru: format dan 600.000 iterasi
 LULUS salt acak per hash
 LULUS parseHash: format lama sah, sampah dan iterasi terlalu rendah ditolak
@@ -394,6 +414,109 @@ LULUS laporan verifikasi tidak memuat ID Drive atau rahasia
 LULUS ?verify tanpa ?check tidak memanggil Drive (verifikasi null)
 LULUS statistik dasbor: total, publik, akun aktif
 131 uji Google Drive lulus
+LULUS migrasi 0004: data lama utuh, dokumen publik lama tetap publik
+LULUS migrasi 0004: kategori KSP, supervisi, ijazah, prestasi, kalender ditambahkan
+LULUS migrasi 0004: kategori kepegawaian privat, surat masuk tidak
+LULUS migrasi 0004: tabel murid dan prestasi dibuat
+LULUS trigger DB: dokumen kategori privat tidak bisa dibuat publik
+LULUS trigger DB: dokumen publik tidak bisa dihapus tanpa dijadikan privat dulu
+LULUS tabel murid menolak kelas selain X/XI/XII
+LULUS tidak ada data murid atau prestasi fiktif dari migrasi
+LULUS unggahan admin kategori masuk: default privat (public=0)
+LULUS unggahan admin kategori keluar: default privat (public=0)
+LULUS unggahan admin kategori berita: default privat (public=0)
+LULUS unggahan admin kategori mou: default privat (public=0)
+LULUS unggahan admin kategori piagam: default privat (public=0)
+LULUS unggahan admin kategori akreditasi: default privat (public=0)
+LULUS unggahan admin kategori ksp: default privat (public=0)
+LULUS unggahan admin kategori supervisi: default privat (public=0)
+LULUS unggahan admin kategori ijazah: default privat (public=0)
+LULUS unggahan admin kategori rpp: default privat (public=0)
+LULUS unggahan admin kategori kaldik: default privat (public=0)
+LULUS unggahan admin kategori cpns: default privat (public=0)
+LULUS halaman publik kosong sampai admin menerbitkan
+LULUS guru tidak bisa menerbitkan dokumennya sendiri (API)
+LULUS guru tidak bisa menerima dokumen (API)
+LULUS anonim tidak bisa menerbitkan
+LULUS admin menerbitkan: dokumen publik dan berstatus diterima
+LULUS endpoint publik hanya mengembalikan kolom aman
+LULUS dokumen yang diterbitkan bisa diunduh anonim
+LULUS batal publikasi: hilang dari publik dan berkas anonim 404
+LULUS admin menolak: status ditolak, tetap privat
+LULUS dokumen ditolak tidak bisa diterbitkan sebelum diterima
+LULUS accept dan reject bersamaan ditolak 400
+LULUS setelah diterima, dokumen bisa diterbitkan
+LULUS dokumen terhapus tidak terlihat dan tidak bisa diunduh publik
+LULUS guru lain tidak melihat arsip guru pertama
+LULUS kategori supervisi: tidak bisa dipublikasikan lewat API
+LULUS kategori ijazah: tidak bisa dipublikasikan lewat API
+LULUS kategori cpns: tidak bisa dipublikasikan lewat API
+LULUS pertahanan berlapis: tanpa trigger pun, kategori privat tidak tampil di publik dan berkas anonim 404
+LULUS /me menyebut empat tahun pelajaran, 2026/2027 ditulis benar
+LULUS KSP tanpa tahun pelajaran ditolak
+LULUS tahun pelajaran di luar daftar ditolak
+LULUS KSP 2023/2024 tersimpan
+LULUS KSP 2024/2025 tersimpan
+LULUS KSP 2025/2026 tersimpan
+LULUS KSP 2026/2027 tersimpan
+LULUS tahun 2026/2027 tersimpan persis
+LULUS filter tahun pelajaran bekerja
+LULUS supervisi dan ijazah tidak mewajibkan tahun
+LULUS pemegang ruang kurikulum bisa mengunggah KSP
+LULUS tanpa ruang kurikulum: unggah ditolak
+LULUS pemegang ruang hanya melihat kirimannya sendiri
+LULUS pembelajaran tanpa kelas ditolak
+LULUS kelas selain X/XI/XII ditolak
+LULUS RPP tanpa mata pelajaran ditolak
+LULUS nama guru harus pegawai berjenis guru
+LULUS RPP kelas X tersimpan
+LULUS RPP kelas XI tersimpan
+LULUS RPP kelas XII tersimpan
+LULUS filter kelas X tidak bercampur kelas lain
+LULUS filter kelas XI tidak bercampur kelas lain
+LULUS filter kelas XII tidak bercampur kelas lain
+LULUS kalender pendidikan tanpa mata pelajaran diterima
+LULUS filter nama guru bekerja
+LULUS arsip pegawai tanpa pegawai ditolak
+LULUS arsip pegawai default privat
+LULUS guru tidak bisa mengunggah ke arsip pegawai
+LULUS ruang pegawai tidak bisa diberikan ke non-admin
+LULUS guru tidak bisa melihat arsip pegawai
+LULUS berkas pegawai tidak terbuka untuk guru dan anonim
+LULUS arsip pegawai tidak bisa dipublikasikan
+LULUS ruang kurikulum dan kesiswaan valid untuk pengguna
+LULUS ruang tidak dikenal ditolak 400
+LULUS jumlah murid kosong, tidak ada data fiktif
+LULUS guru tanpa ruang kesiswaan tidak bisa melihat jumlah murid
+LULUS pemegang ruang tidak bisa menulis jumlah murid
+LULUS admin mengisi jumlah murid
+LULUS data yang sama diperbarui (upsert), pemegang ruang bisa membaca
+LULUS validasi murid menolak {"tahun":"2026/2028","kelas":"X","jumlah":1}
+LULUS validasi murid menolak {"tahun":"2026/2027","kelas":"XIII","jumlah":1}
+LULUS validasi murid menolak {"tahun":"2026/2027","kelas":"X","jumlah":-1}
+LULUS validasi murid menolak {"tahun":"2026/2027","kelas":"X","jumlah":9999}
+LULUS validasi murid menolak {"tahun":"2026/2027","kelas":"X","jumlah":"abc"}
+LULUS tanpa ruang kesiswaan: tambah prestasi ditolak
+LULUS pemegang ruang kesiswaan menambah prestasi
+LULUS pemegang ruang hanya melihat prestasi miliknya; admin melihat semua
+LULUS pemegang ruang tidak bisa ubah/hapus prestasi
+LULUS validasi prestasi menolak {"name":"Juara 1 Lomba","student":"Siswa Uji","level":"Dunia
+LULUS validasi prestasi menolak {"name":"Juara 1 Lomba","student":"Siswa Uji","level":"Kabup
+LULUS validasi prestasi menolak {"name":"","student":"Siswa Uji","level":"Kabupaten","year":
+LULUS validasi prestasi menolak {"name":"Juara 1 Lomba","student":"","level":"Kabupaten","ye
+LULUS dokumen pendukung prestasi tertaut dan privat
+LULUS tidak bisa menautkan ke prestasi milik orang lain
+LULUS dokumen prestasi tidak bisa dipublikasikan
+LULUS admin menghapus prestasi (soft delete)
+LULUS publik tidak memuat data murid atau prestasi
+LULUS statistik dasbor sama dengan hitungan database
+LULUS ringkasan kategori berjumlah sama dengan total
+LULUS secret Google tidak ada di respons API
+LULUS ID berkas Drive internal tidak bocor di respons publik
+LULUS tanpa 0004: me, docs, stats, publik tetap 200
+LULUS tanpa 0004: unggah surat tetap berjalan
+
+101 uji V6 lulus
 LULUS HTML semantik: lang=id, viewport, skip link, header/nav/main/footer
 LULUS tidak ada skrip/gaya inline atau atribut on* (sesuai CSP script-src 'self')
 LULUS CSS: focus-visible, prefers-reduced-motion, prefers-contrast
@@ -420,12 +543,11 @@ LULUS fungsi lama tetap: login, logout, sesi (me) masih dipanggil lewat api()
 LULUS fungsi lama tetap: seluruh pemanggilan API V5 (publik, statistik, riwayat, pengguna, penyimpanan, dokumen, unggah XHR) masih ada
 24 uji frontend lulus
 
---- Uji browser manual redesain UI/UX (Chromium + Playwright, server preview lokal dengan data demo) ---
-Viewport 360x740, 390x844, 768x1024, 1366x768; 72 tampilan halaman (publik: beranda, profil, dokumen publik, masuk; admin: 12 halaman + formulir unggah terbuka; guru: ringkasan).
-Overflow horizontal: tidak ada (0 dari 72).
-Kontras teks (rasio terhitung pada DOM sungguhan, AA 4,5:1 / 3:1 teks besar): 0 pelanggaran; modal juga diperiksa.
-Navigasi HP: dropdown buka/tutup (visibility), sidebar pengelola buka/tutup, modal tetap di dalam viewport dan tertutup dengan Esc, toast muncul setelah simpan, pencarian dokumen publik menyaring benar.
-Otorisasi (peran guru): menu hanya Ringkasan, Surat Masuk, Administrasi Pembelajaran; membuka #admin/pegawai dan #admin/users dialihkan ke Ringkasan.
-Animasi: stagger terukur (delay 0,04s per langkah), tidak ada animasi ulang saat mengetik di kolom cari, semua @keyframes hanya opacity/transform, dengan prefers-reduced-motion: reduce semua animasi/transisi = none dan konten tetap terlihat penuh.
-Galat konsol: tidak ada galat JS. Dua pesan jaringan yang muncul di lingkungan uji ini: (1) Google Fonts diblokir jaringan sandbox, (2) 401 dari /api/me saat membuka #admin sebelum masuk (perilaku V5 asli).
-Belum diverifikasi: tampilan dengan font Google sungguhan (font cadangan dipakai), Safari/iOS dan Firefox (hanya Chromium), perangkat Android fisik, Cloudflare Pages/D1/Google Drive sungguhan.
+== QA browser (Chromium/Playwright, preview lokal V6) ==
+Viewport 360, 390, 768, 1366 px. Halaman: publik (beranda, profil, dokumen publik, login) + admin (ringkasan, surat masuk/keluar, dokumen penting, KSP, supervisi, ijazah, jumlah murid, prestasi, pembelajaran, kepegawaian + 4 SK + per pegawai, mapel, pegawai, pengguna, riwayat, penyimpanan) + formulir unggah + modal + toast + akun guru.
+- Overflow horizontal: 0 halaman. Pelanggaran kontras WCAG AA (teks): 0.
+- Drawer HP: terbuka, tertutup dengan Esc, tanpa overflow saat terbuka.
+- Opsi tahun pelajaran KSP: 2023/2024, 2024/2025, 2025/2026, 2026/2027.
+- Guru: menu hanya ruang yang diberikan; /pegawai dan /users dialihkan ke Ringkasan.
+- Konsol: tanpa galat JS. Dua pesan jaringan: Google Fonts diblokir di sandbox uji, dan 401 /api/me saat membuka #admin sebelum login (perilaku V5 asli).
+Belum diverifikasi: font Google asli, Safari/iOS, Firefox, perangkat Android fisik, Cloudflare Pages/D1 dan Google Drive sungguhan.
